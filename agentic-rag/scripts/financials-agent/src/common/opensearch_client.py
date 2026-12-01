@@ -17,13 +17,20 @@ LOGGER = get_logger(__name__)
 
 def create_client(settings: Settings):
     """Create an OpenSearch client using configured authentication and TLS."""
-    ssl = True
-    ssl_cert = bool(settings.opensearch_ssl)
     http_auth = (
         (settings.opensearch_user, settings.opensearch_password)
         if settings.opensearch_user and settings.opensearch_password
         else None
     )
+
+    # need to support local podman containers
+    ssl = False
+    ssl_cert = False
+
+    # instaclustr or security enabled
+    if http_auth:
+        ssl = True
+        ssl_cert = bool(settings.opensearch_ssl)
 
     # LOGGER.info(
     #     "Connecting to OpenSearch at %s:%s",

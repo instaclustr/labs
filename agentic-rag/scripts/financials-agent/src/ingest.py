@@ -36,13 +36,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--chunk-size",
         type=int,
-        default=2048,
+        default=512,
         help="Maximum characters per vector chunk",
     )
     parser.add_argument(
         "--chunk-overlap",
         type=int,
-        default=256,
+        default=128,
         help="Character overlap between consecutive chunks",
     )
     parser.add_argument(
@@ -173,8 +173,8 @@ def _doc_id(path: str, chunk_index: int) -> str:
 def ingest(
     data_dir: Path,
     settings: Settings,
-    chunk_size: int = 2048,
-    chunk_overlap: int = 256,
+    chunk_size: int = 512,
+    chunk_overlap: int = 128,
     batch_size: int = 32,
 ) -> None:
     """Chunk, embed, and index filings while replacing each source atomically by path."""

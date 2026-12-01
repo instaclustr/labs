@@ -40,12 +40,13 @@ def _is_qwen3_embedding(model_name: str) -> bool:
     return "qwen3-embedding" in name
 
 
-def _default_device() -> str:
-    """Select the best available torch device for embedding inference."""
-    if torch.cuda.is_available():
-        return "cuda"
-    if torch.backends.mps.is_available():
-        return "mps"
+def _default_device(model_name: str) -> str:
+    if _is_qwen3_embedding(model_name):
+        """Select the best available torch device for embedding inference."""
+        if torch.cuda.is_available():
+            return "cuda"
+        if torch.backends.mps.is_available():
+            return "mps"
     return "cpu"
 
 
@@ -60,7 +61,7 @@ def _resolve_runtime_options(
     a safer dtype unless the caller overrides those choices with environment
     variables.
     """
-    device = _default_device()
+    device = _default_device(model_name)
     attn_implementation: Optional[str] = None
     torch_dtype_name: Optional[str] = None
     padding_side: Optional[str] = None

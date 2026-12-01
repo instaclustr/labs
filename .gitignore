@@ -14,8 +14,6 @@ __pycache__/
 !.env.openai.example
 !.env.nebius.example
 validation-report*.json
-ai_media_dataset_20250911-1000lines.csv
-quarterly_filings
 
 ### build
 agentic-rag/support/opensearch

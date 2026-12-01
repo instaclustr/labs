@@ -24,7 +24,9 @@ class Settings:
     opensearch_index: str = "agenticrag-technews-vector-chunks"
 
     # Embeddings and retrieval
-    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    # use sentence-transformers/all-MiniLM-L6-v2 for systems without GPU acceleration
+    # use Qwen/Qwen3-Embedding-0.6B for more production-like results
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     rag_top_k: int = 5
     rag_num_candidates: int = 5
     rag_max_chunks_per_source: int = 2
@@ -206,7 +208,7 @@ def load_settings(env_file: str | None = None) -> Settings:
         opensearch_host=_get_str("OPENSEARCH_HOST", Settings.opensearch_host),
         opensearch_port=_get_int("OPENSEARCH_PORT", Settings.opensearch_port),
         opensearch_user=_get_str("OPENSEARCH_USER", Settings.opensearch_user),
-        opensearch_password=_get_str("OPENSEARCH_PASS", Settings.opensearch_password),
+        opensearch_password=_get_str("OPENSEARCH_PASSWORD", Settings.opensearch_password),
         opensearch_ssl=_get_bool("OPENSEARCH_SSL", Settings.opensearch_ssl),
         opensearch_index=_get_str("OPENSEARCH_INDEX", Settings.opensearch_index),
         embedding_model=_get_str("EMBEDDING_MODEL", Settings.embedding_model),
