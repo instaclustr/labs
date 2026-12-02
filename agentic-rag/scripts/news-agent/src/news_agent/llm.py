@@ -1,14 +1,13 @@
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""OpenAI-compatible clients for Nemotron orchestration and Qwen synthesis."""
+"""Role-specific model clients for News planning, review, and synthesis."""
 from __future__ import annotations
 
-from typing import Any, Protocol
-
-from openai import AsyncOpenAI
+from typing import Protocol
 
 from ..common.config import Settings
+from ..common.inference_client import InferenceClient
 from ..common.logging import get_logger
 
 LOGGER = get_logger(__name__)
@@ -20,71 +19,40 @@ class ModelGateway(Protocol):
 
 
 class LocalModelGateway:
-    """Use the two externally served models without changing ``llm_service.py``."""
+    """Call the configured orchestration and synthesis endpoints."""
 
     def __init__(self, settings: Settings) -> None:
-
         self.settings = settings
-        self._orchestrator = AsyncOpenAI(
+        self._orchestrator = InferenceClient(
+            settings,
             base_url=settings.orch_url,
-            api_key=settings.orch_api_key or "not-needed",
+            api_key=settings.orch_api_key,
             timeout=settings.orch_request_timeout,
-            max_retries=0,
         )
-        self._generator = AsyncOpenAI(
+        self._generator = InferenceClient(
+            settings,
             base_url=settings.llm_url,
-            api_key=settings.llm_api_key or "not-needed",
+            api_key=settings.llm_api_key,
             timeout=settings.llm_request_timeout,
-            max_retries=0,
         )
-
-    @staticmethod
-    def _content(response: Any) -> str:
-        choices = getattr(response, "choices", None) or []
-        if not choices:
-            raise RuntimeError("LLM service returned no choices")
-        message = getattr(choices[0], "message", None)
-        content = getattr(message, "content", None)
-        if not isinstance(content, str) or not content.strip():
-            raise RuntimeError("LLM service returned an empty message")
-        return content.strip()
 
     async def orchestrator_completion(self, messages: list[dict[str, str]]) -> str:
-        if self.settings.use_openai:
-            LOGGER.debug("Calling Nemotron orchestrator at %s", self.settings.orch_url)
-            response = await self._orchestrator.chat.completions.create(
-                model=self.settings.orch_model,
-                messages=messages,
-                max_completion_tokens=self.settings.orch_max_tokens,
-            )
-        else:
-            LOGGER.debug("Calling Nemotron orchestrator at %s", self.settings.orch_url)
-            response = await self._orchestrator.chat.completions.create(
-                model=self.settings.orch_model,
-                messages=messages,
-                temperature=self.settings.orch_temperature,
-                top_p=self.settings.orch_top_p,
-                max_completion_tokens=self.settings.orch_max_tokens,
-            )
-        return self._content(response)
+        LOGGER.debug("Calling orchestration model %s at %s", self.settings.orch_model, self.settings.orch_url)
+        completion = await self._orchestrator.complete(
+            model=self.settings.orch_model,
+            messages=messages,
+            max_tokens=self.settings.orch_max_tokens,
+        )
+        return completion.text
 
     async def generator_completion(self, messages: list[dict[str, str]]) -> str:
-        LOGGER.debug("Calling Qwen generator at %s", self.settings.llm_url)
-        if self.settings.use_openai:
-            response = await self._generator.chat.completions.create(
-                model=self.settings.llm_model,
-                messages=messages,
-                max_completion_tokens=self.settings.llm_max_tokens,
-            )
-        else:
-            response = await self._generator.chat.completions.create(
-                model=self.settings.llm_model,
-                messages=messages,
-                temperature=self.settings.llm_temperature,
-                top_p=self.settings.llm_top_p,
-                max_completion_tokens=self.settings.llm_max_tokens,
-            )
-        return self._content(response)
+        LOGGER.debug("Calling synthesis model %s at %s", self.settings.llm_model, self.settings.llm_url)
+        completion = await self._generator.complete(
+            model=self.settings.llm_model,
+            messages=messages,
+            max_tokens=self.settings.llm_max_tokens,
+        )
+        return completion.text
 
 
 __all__ = ["LocalModelGateway", "ModelGateway"]

@@ -2,7 +2,7 @@
 
 ## Corpus availability
 
-The default workshop uses the pre-populated news corpus and document embeddings on OpenSearch hosted by Instaclustr. The News Expert uses its configured connection and index; the source default is `agenticrag-technews-vector-chunks`. The task's read-only probes inspect the effective index rather than assuming a local database address. No local OpenSearch or Dashboards startup, corpus-file preparation, or `make ingest` is required for this path. The ingestion implementation remains available for learning and for the required [native-only ingestion](NATIVE_SETUP.md#native-only-ingestion-for-tasks-2-and-3).
+Place the workshop CSV at `scripts/news-agent/ai_media_dataset_20250911-1000lines.csv`. From `scripts/news-agent/`, run `make ingest` against the OpenSearch service started in Task 1. The default index is `agenticrag-technews-vector-chunks`. Check the ingest output and inspect the indexed chunks before retrieval. [Ingestion and corpus inspection](../tasks/news-agent.md#step-2-ingest-and-inspect-the-historical-news-corpus)
 
 ## Source map
 
@@ -26,7 +26,8 @@ These are the implementation files used by this task. When the overview and code
 | [`src/news_agent/mcp_news.py`](../scripts/news-agent/src/news_agent/mcp_news.py) | MCP client for search_technology_news and conversion of current-search results into news evidence. |
 | [`src/tavily_mcp_server.py`](../scripts/news-agent/src/tavily_mcp_server.py) | Streamable HTTP MCP server exposing search_technology_news with the incoming question and retrieval metadata. |
 | [`src/common/tavily_client.py`](../scripts/news-agent/src/common/tavily_client.py) | Tavily SDK calls, question-based time-range selection, and normalization of returned URLs and content. |
-| [`src/news_agent/llm.py`](../scripts/news-agent/src/news_agent/llm.py) | OpenAI-compatible model clients for routing and advisory review, and for answer generation. |
+| [`src/news_agent/llm.py`](../scripts/news-agent/src/news_agent/llm.py) | OpenAI-compatible and Anthropic model calls for routing, advisory review, and answer generation. |
+| [`src/common/inference_client.py`](../scripts/news-agent/src/common/inference_client.py) | Agent-local OpenAI-compatible and Anthropic transport; role-specific endpoints and token usage. |
 | [`src/news_agent/audit.py`](../scripts/news-agent/src/news_agent/audit.py) | Append-only JSONL audit persistence, permitted request metadata, query hashes, and evidence metadata. |
 | [`src/news_agent/utils.py`](../scripts/news-agent/src/news_agent/utils.py) | Host-envelope extraction, model-JSON parsing, citation parsing, text normalization, hashing, and JSON-safe audit values. |
 | [`src/query.py`](../scripts/news-agent/src/query.py) | A2A command-line client, Agent Card validation, status and artifact collection, and final-answer output. |

@@ -1,13 +1,13 @@
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""OpenAI-compatible clients for Nemotron planning and Qwen synthesis."""
+"""Model calls and audit traces for Financial planning, review, and synthesis."""
 from __future__ import annotations
 
 import time
-from typing import Any
 
 from ..common.config import Settings
+from ..common.inference_client import InferenceClient
 from ..common.logging import get_logger, log_payload
 
 from .models import Evidence, FinancialPlan, ModelCallTrace
@@ -30,36 +30,32 @@ class ModelGatewayError(RuntimeError):
 
 
 class OpenAIModelGateway:
-    """Call the two local OpenAI-compatible model endpoints."""
+    """Call the configured orchestration and synthesis endpoints."""
 
     def __init__(self, settings: Settings):
-        try:
-            from openai import AsyncOpenAI
-        except (ImportError, AttributeError) as exc:
-            raise RuntimeError(
-                "The openai package is required for local model endpoint calls."
-            ) from exc
-
         self.settings = settings
-        self._nemotron = AsyncOpenAI(
+        self._orchestrator = InferenceClient(
+            settings,
             base_url=settings.orch_url,
             api_key=settings.orch_api_key,
+            timeout=settings.orch_request_timeout,
         )
-        self._qwen = AsyncOpenAI(
+        self._generator = InferenceClient(
+            settings,
             base_url=settings.llm_url,
             api_key=settings.llm_api_key,
+            timeout=settings.llm_request_timeout,
         )
 
     async def _complete(
         self,
         *,
         role: str,
-        client: Any,
+        client: InferenceClient,
         endpoint: str,
         model: str,
         messages: list[dict[str, str]],
-        temperature: float,
-        max_completion_tokens: int,
+        max_tokens: int,
     ) -> tuple[str, ModelCallTrace]:
         started = time.perf_counter()
         LOGGER.debug(
@@ -68,60 +64,31 @@ class OpenAIModelGateway:
             model,
             endpoint,
         )
-        if self.settings.use_openai:
-            log_payload(
-                LOGGER,
-                f"Model request payload role={role}",
-                {
-                    "role": role,
-                    "endpoint": endpoint,
-                    "model": model,
-                    "messages": messages,
-                    "max_completion_tokens": max_completion_tokens,
-                },
-            )
-        else:
-            log_payload(
-                LOGGER,
-                f"Model request payload role={role}",
-                {
-                    "role": role,
-                    "endpoint": endpoint,
-                    "model": model,
-                    "messages": messages,
-                    "temperature": temperature,
-                    "top_p": self.settings.llm_top_p,
-                    "max_completion_tokens": max_completion_tokens,
-                },
-            )
+        log_payload(
+            LOGGER,
+            f"Model request payload role={role}",
+            {
+                "role": role,
+                "endpoint": endpoint,
+                "model": model,
+                "messages": messages,
+                "max_completion_tokens": max_tokens,
+            },
+        )
         try:
-            if self.settings.use_openai:
-                response = await client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    max_completion_tokens=max_completion_tokens,
-                )
-            else:
-                response = await client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    temperature=temperature,
-                    top_p=self.settings.llm_top_p,
-                    max_completion_tokens=max_completion_tokens,
-                )
-            content = response.choices[0].message.content
-            if not content or not content.strip():
-                raise ValueError("Model returned an empty response")
-
-            usage: Any = response.usage
+            completion = await client.complete(
+                model=model,
+                messages=messages,
+                max_tokens=max_tokens,
+            )
             trace = ModelCallTrace(
                 role=role,
                 model=model,
                 endpoint=endpoint,
                 latency_ms=(time.perf_counter() - started) * 1000,
                 ok=True,
-                prompt_tokens=int(getattr(usage, "prompt_tokens", 0) or 0),
-                completion_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
+                prompt_tokens=completion.prompt_tokens,
+                completion_tokens=completion.completion_tokens,
             )
             LOGGER.info(
                 "Model request completed role=%s ok=true latency_ms=%.2f prompt_tokens=%d completion_tokens=%d",
@@ -134,11 +101,11 @@ class OpenAIModelGateway:
                 LOGGER,
                 f"Model response payload role={role}",
                 {
-                    "content": content.strip(),
+                    "content": completion.text,
                     "trace": trace.to_dict(),
                 },
             )
-            return content.strip(), trace
+            return completion.text, trace
         except Exception as exc:
             trace = ModelCallTrace(
                 role=role,
@@ -173,12 +140,11 @@ class OpenAIModelGateway:
         ]
         return await self._complete(
             role="planner",
-            client=self._nemotron,
+            client=self._orchestrator,
             endpoint=self.settings.orch_url,
             model=self.settings.orch_model,
             messages=messages,
-            temperature=0.0,
-            max_completion_tokens=min(self.settings.orch_max_tokens, 2048),
+            max_tokens=min(self.settings.orch_max_tokens, 2048),
         )
 
     async def synthesize(
@@ -192,7 +158,7 @@ class OpenAIModelGateway:
     ) -> tuple[str, ModelCallTrace]:
         return await self._complete(
             role="answer_retry" if retry_reasons else "answer",
-            client=self._qwen,
+            client=self._generator,
             endpoint=self.settings.llm_url,
             model=self.settings.llm_model,
             messages=synthesis_messages(
@@ -203,8 +169,7 @@ class OpenAIModelGateway:
                 retry_reasons=retry_reasons,
                 previous_answer=previous_answer,
             ),
-            temperature=self.settings.llm_temperature,
-            max_completion_tokens=self.settings.llm_max_tokens,
+            max_tokens=self.settings.llm_max_tokens,
         )
 
     async def verify(
@@ -215,12 +180,11 @@ class OpenAIModelGateway:
     ) -> tuple[str, ModelCallTrace]:
         return await self._complete(
             role="release_verifier",
-            client=self._nemotron,
+            client=self._orchestrator,
             endpoint=self.settings.orch_url,
             model=self.settings.orch_model,
             messages=release_verifier_messages(question, answer, evidence),
-            temperature=self.settings.orch_temperature,
-            max_completion_tokens=self.settings.orch_max_tokens,
+            max_tokens=self.settings.orch_max_tokens,
         )
 
 

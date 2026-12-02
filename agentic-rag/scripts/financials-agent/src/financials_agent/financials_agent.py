@@ -314,9 +314,9 @@ class FinancialsAgent:
             return result
         except ModelGatewayError as exc:
             model_traces.append(exc.trace)
-            warning = f"Nemotron release verifier unavailable: {exc}"
+            warning = f"Release verifier ({self.settings.orch_model}) unavailable: {exc}"
         except Exception as exc:  # injected gateways and defensive runtime boundary
-            warning = f"Nemotron release verifier unavailable: {exc}"
+            warning = f"Release verifier ({self.settings.orch_model}) unavailable: {exc}"
         warnings.append(warning)
         result = VerificationResult(
             approved=deterministic.approved,
@@ -363,10 +363,10 @@ class FinancialsAgent:
             )
         except ModelGatewayError as exc:
             model_traces.append(exc.trace)
-            warnings.append(f"Nemotron planner unavailable; deterministic plan used: {exc}")
+            warnings.append(f"Planner ({self.settings.orch_model}) unavailable; deterministic plan used: {exc}")
             plan = model_baseline
         except Exception as exc:
-            warnings.append(f"Nemotron plan rejected; deterministic plan used: {exc}")
+            warnings.append(f"Plan from {self.settings.orch_model} rejected; deterministic plan used: {exc}")
             plan = model_baseline
 
         if not plan.company and not plan.symbol:
@@ -668,7 +668,7 @@ class FinancialsAgent:
         # Symbol-resolution output establishes issuer identity. It does not, by
         # itself, answer a quote, earnings, metrics, or filing question. The
         # previous check counted resolution evidence as sufficient and sent an
-        # evidence-starved prompt to Qwen, which then reached the generic
+        # evidence-starved prompt to the synthesis model, which reached the generic
         # verifier-withholding path.
         requested_evidence = [*filing_evidence, *market_evidence]
         if self.settings.evidence_checks_enabled and not requested_evidence:
@@ -722,7 +722,7 @@ class FinancialsAgent:
             answer = normalized_answer
         except ModelGatewayError as exc:
             model_traces.append(exc.trace)
-            warnings.append(f"Qwen synthesis failed: {exc}")
+            warnings.append(f"Synthesis with {self.settings.llm_model} failed: {exc}")
             outcome = "synthesis_failed"
             answer = _withheld_answer(audit_id, "The answer model did not return a releasable response.")
             return self._finalize(
@@ -745,7 +745,7 @@ class FinancialsAgent:
                 require_user_input=False,
             )
         except Exception as exc:
-            warnings.append(f"Qwen synthesis failed: {exc}")
+            warnings.append(f"Synthesis with {self.settings.llm_model} failed: {exc}")
             outcome = "synthesis_failed"
             answer = _withheld_answer(audit_id, "The answer model did not return a releasable response.")
             return self._finalize(
@@ -816,9 +816,9 @@ class FinancialsAgent:
                 verification = retry_verification
             except ModelGatewayError as exc:
                 model_traces.append(exc.trace)
-                warnings.append(f"Qwen governed retry failed: {exc}")
+                warnings.append(f"Governed retry with {self.settings.llm_model} failed: {exc}")
             except Exception as exc:
-                warnings.append(f"Qwen governed retry failed: {exc}")
+                warnings.append(f"Governed retry with {self.settings.llm_model} failed: {exc}")
 
         if verification is None or not verification.approved:
             outcome = "withheld_by_verifier"

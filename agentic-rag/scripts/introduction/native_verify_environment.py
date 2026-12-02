@@ -16,7 +16,8 @@ from urllib.request import urlopen
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-from download_models import MODELS, validate_artifact
+from native_download_models import MODELS, validate_artifact
+from slm_service.common.config import load_settings
 
 
 def get_json(url: str, timeout: float = 10) -> dict:
@@ -65,7 +66,10 @@ def main() -> int:
     if not dependency_failures:
         print(f"PASS {count} applicable requirement entries")
 
+    runtime = load_settings().llm_runtime
     for spec in MODELS:
+        if spec.kind != runtime:
+            continue
         try:
             validate_artifact(spec, args.models_dir.expanduser())
             print(f"PASS Model files: {spec.local_name}")
@@ -78,13 +82,13 @@ def main() -> int:
     try:
         info = get_json(search_url)
         version = info.get("version", {}).get("number")
-        if version != "3.5.0":
-            failures.append(f"Expected OpenSearch 3.5.0; found {version!r}")
+        if version != "3.9.0":
+            failures.append(f"Expected OpenSearch 3.9.0; found {version!r}")
         health = get_json(search_url + "/_cluster/health")
         status = health.get("status")
         if status not in {"green", "yellow"}:
             failures.append(f"OpenSearch is not ready: status={status!r}")
-        elif version == "3.5.0":
+        elif version == "3.9.0":
             print(f"PASS OpenSearch {version} at {search_url} ({status})")
     except Exception as exc:
         failures.append(f"Cannot verify OpenSearch at {search_url}: {exc}")

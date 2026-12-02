@@ -1,30 +1,24 @@
 [1. Introduction to the Solution and Prerequisites](../tasks/introduction.md)
 
-### Troubleshoot the failed check, not a different layer
+### Troubleshoot the failed check
+
+Run Compose commands from the lab root with `-f scripts/introduction/docker-compose.yaml`. Each application terminal should use the Python environment you prepared in Task 1.
 
 | Symptom | Likely issue and action |
 |---|---|
-| Native setup only: OpenSearch logs mention `vm.max_map_count` | The Linux environment running native OpenSearch needs `vm.max_map_count` of at least `262144`; on macOS/Windows this is the Podman VM. Follow the [OpenSearch installation guidance](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/) and return to [native setup](../references/NATIVE_SETUP.md). This kernel prerequisite does not apply to the default hosted-corpus path. |
-| Container exits with code 137 or a service repeatedly restarts | Inspect logs and available VM/host memory; increase the allocation before rerunning. |
-| Workspace container name already in use | Check for an existing `agentic-lab` container and reuse the intended workspace or stop the earlier instance. Preserve local work before removing it. The default path does not need a second workspace or local database stack. |
-| Hosted OpenSearch cannot resolve or connect | Run the task probes inside `lab`; check outbound connectivity, DNS, and workshop access. If the effective address still points to a local database, confirm the supplied development image and configuration with the workshop maintainer rather than starting local OpenSearch. |
-| OpenSearch returns HTTP 401/403 or a TLS error | Confirm hosted-service access and the supplied connection configuration with the workshop maintainer. Keep credentials private and do not disable certificate verification to bypass a failed check. |
-| Validation still requires local OpenSearch or Dashboards | Verify that the current supplied development image is in use. The default Compose file contains only `lab`, and the runtime validator is supplied by that image rather than this archive. Resolve the image/runtime mismatch with the workshop maintainer; do not create local services or write test data into the hosted corpus as a workaround. |
-| Workspace is unwritable | Check permissions on the workspace path and any separately configured mounts. The supplied Compose definition does not declare persistent mounts; do not solve a permissions failure by making directories world-writable. |
-| Provider HTTP 401/403 | Check the selected provider, key, project permissions, and access to the exact model. Keep the key private. |
-| Provider HTTP 404 | Check the model identifier and API base URL; do not append `/chat/completions` to a base URL variable. |
-| Provider HTTP 429 | Inspect quota, account billing status, or rate limits; repeated immediate retries will not repair missing quota. |
-| Provider rejects `max_tokens`, `temperature`, or `top_p` | This is an application/provider request-compatibility issue, not an OpenSearch failure. The archived clients send those fields. Use a source revision with reviewed provider-aware request handling or an accepted model configuration, then rerun. The setup scripts do not rewrite agent source or silently strip parameters. |
-| Provider rejects a token budget | Lower `EXTERNAL_ORCH_MAX_TOKENS` and/or `EXTERNAL_LLM_MAX_TOKENS` to supported output limits, then recreate `lab`. Context-window size is not the output limit. |
-| Provider TLS or connection error | Check outbound HTTPS, DNS, proxy settings, and trusted certificate configuration. Do not disable TLS verification to bypass the error. |
-| An embedding download or inference fails | Check internet access, cache disk space, package imports, and available memory; rerun `--check-embeddings`. |
+| `No module named pip` | From the lab root, activate the workshop environment with `source .venv/bin/activate`. If `python -m pip --version` still fails there, run `python -m ensurepip --upgrade`, then `python -m pip install -r support/requirements.txt` and `python -m pip check`. |
+| OpenSearch logs mention `vm.max_map_count` | The Linux host or VM running the container needs `vm.max_map_count` of at least `262144`. With Podman on macOS or Windows, check the Podman machine. See the [OpenSearch installation guidance](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/). |
+| A database container exits with code 137 or repeatedly restarts | Inspect `podman compose -f scripts/introduction/docker-compose.yaml logs opensearch dashboards` and the memory allocated to the container runtime. |
+| Port already allocated or container name already in use | Inspect `podman ps -a`. Identify which stack owns `opensearch-single` or the process using ports 9200, 9600 or 5601 before stopping anything. |
+| Connection refused on 9200 or 5601 | Check `podman compose -f scripts/introduction/docker-compose.yaml ps`. Wait for both services to report healthy, then retry the laptop probes in Task 1. |
+| The expert tries to reach a hosted cluster, reports a TLS error or returns HTTP 401/403 on the laptop path | Remove stale `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD` and `OPENSEARCH_SSL` overrides from your shell and active dotenv file. The local Compose node uses unauthenticated HTTP on loopback. For managed credentials and verified TLS, see [INSTA.md](../INSTA.md). |
+| Index missing or empty after starting Compose | Place the reduced input files in the locations specified by [Task 2](../tasks/news-agent.md) and [Task 3](../tasks/financials-agent.md). Run each expert's ingest step and check its indexed chunk count. |
+| Provider HTTP 401/403 | Check that the Python process inherited your chosen inference key and that its account has access to the model reported by the validator. Keep the key private. |
+| Provider HTTP 404 | Check the reported provider and model against your account’s available models. For third-party endpoints, see the [compatible-provider guide](../references/OPENAI_COMPATIBLE.md). |
+| Provider HTTP 429 | Inspect quota, billing status, or rate limits before retrying. |
+| Provider rejects request parameters | From the lab root run `python support/validate_setup.py --inspect-model-requests`. Anthropic uses Messages with `max_tokens`. OpenAI and compatible endpoints use Chat Completions with `max_completion_tokens`. See the [compatible-provider guide](../references/OPENAI_COMPATIBLE.md) for a third-party endpoint. |
+| Provider rejects a token budget | Use the request inspection command above to identify the model and the requested output budget. Compare them with the limit in the provider’s error response. |
+| Provider TLS or connection error | Check outbound HTTPS, DNS, proxy settings, and trusted certificates. |
+| An embedding download or local inference fails | Check connectivity to the model repository, available cache space, native package imports, and memory. Run `python support/validate_setup.py --native --check-embeddings` from the lab root to retry embedding inference and the setup checks. For Qwen or Nemotron startup, see the [on-device model guide](../references/NATIVE_SETUP.md). |
 
-After changing provider variables in the **host** `.env` file, recreate only the workspace container. Preserve local changes and audit files first; the supplied Compose definition does not mount persistent workspace storage:
-
-```bash
-podman compose up -d --force-recreate --no-deps lab
-podman compose exec lab bash
-```
-
-**Expected:** `lab` is recreated and a new workspace shell opens. Container recreation terminates any running application processes and existing shells; it does not change the hosted corpora. Do not assume local changes, audit files, or downloaded caches survive replacement. Reopen shells and restart any later-task services. `podman compose restart lab` does **not** apply a changed container environment.
-
+After switching inference providers, restart the affected Python processes from the same virtual environment. Existing shell exports take precedence over values in the optional lab-root `.env`. The model credentials belong to the laptop processes. Keep OpenSearch and Dashboards running through Task 5.

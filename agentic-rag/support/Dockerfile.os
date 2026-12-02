@@ -1,7 +1,7 @@
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-FROM docker.io/opensearchproject/opensearch:3.5.0
+FROM docker.io/opensearchproject/opensearch:3.9.0
 
 USER root
 
@@ -12,7 +12,7 @@ USER root
 #
 # IMPORTANT:
 #
-# The source data must come from a cleanly stopped OpenSearch 3.5.0 node.
+# The source data must come from a cleanly stopped OpenSearch 3.9.0 node.
 #
 # Runtime lock files must NOT be carried into the new image.
 #

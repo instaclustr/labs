@@ -1158,7 +1158,7 @@ class RoutingAgent:
                 if isinstance(trace, ModelCallTrace):
                     model_traces.append(trace)
                 LOGGER.warning(
-                    "nemotron_plan_fallback request_id=%s error_type=%s error=%s",
+                    "orchestration_plan_fallback request_id=%s error_type=%s error=%s",
                     request_id,
                     type(exc).__name__,
                     _exception_detail(exc),
@@ -1367,7 +1367,7 @@ class RoutingAgent:
             if isinstance(trace, ModelCallTrace):
                 model_traces.append(trace)
             LOGGER.warning(
-                "nemotron_completion_fallback request_id=%s error_type=%s error=%s",
+                "orchestration_completion_fallback request_id=%s error_type=%s error=%s",
                 request_id,
                 type(exc).__name__,
                 _exception_detail(exc),

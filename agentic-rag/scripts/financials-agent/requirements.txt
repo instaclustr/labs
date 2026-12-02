@@ -10,8 +10,9 @@ mcp==2.0.0
 # OpenSearch
 opensearch-py>=3.0,<4
 
-# OpenAI compatibility
+# Inference clients
 openai==2.46.0
+anthropic>=1,<2
 
 # Model clients and typed contracts
 pydantic>=2.12,<3

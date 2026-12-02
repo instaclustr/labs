@@ -19,12 +19,12 @@ from a2a.client import A2ACardResolver, ClientConfig, create_client
 from a2a.helpers import get_artifact_text, get_message_text, new_text_message
 from a2a.types import Role, SendMessageRequest, TaskState
 
-SRC = Path(__file__).resolve().parent
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+if __package__ in (None, ""):
+    # Also support launching this file directly from the component directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from common.config import load_settings
-from common.logging import get_logger, log_payload
+from src.common.config import load_settings
+from src.common.logging import get_logger, log_payload
 
 LOGGER = get_logger(__name__)
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 def _get_str(name: str, default: str = "") -> str:
     value = os.getenv(name)
-    if value is None:
+    if value is None or value.strip() == "":
         return default
     return value.strip()
 
@@ -54,7 +54,7 @@ def _is_apple_silicon() -> bool:
 
 @dataclass
 class Settings:
-    """Connection and model settings for recipe graph/vector ingestion."""
+    """Runtime and endpoint settings for the local model server."""
     # Local LLM runtime
     llm_runtime: str = "gguf"  # supported: gguf, mlx
 
@@ -70,7 +70,7 @@ class Settings:
     # MLX local model directory. Relative paths are resolved under ~/models.
     mlx_model_path: str = "Orchestrator-8B-4bit"
 
-    # External LLM (OpenAI-compatible endpoint). Used when USE_EXTERNAL_AI=true.
+    # OpenAI-compatible endpoint served by this process.
     llm_server_url: str = "http://127.0.0.1:8002/v1"
     llm_server_api_key: str = ""
     llm_server_model: str = "local-llm"

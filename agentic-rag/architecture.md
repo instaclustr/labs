@@ -8,9 +8,9 @@ The **Mixture of Experts (MoE)** pattern here operates at the application level:
 
 Use this document as an architecture and source-navigation reference for coding agents, CLI assistants, plugins, and Agent Skills. It is not an installable plugin manifest or a `SKILL.md` entry point. Read the system contract first, then use the task map to open only the implementation files relevant to the requested change.
 
-**Source-of-truth order:** executable implementation and configuration loaders, then Makefiles and dependency declarations, then this document and other explanatory material. Inspect function bodies rather than trusting comments when they disagree. Examples below describe the inspected implementation, not guarantees about an arbitrary later revision.
+**Source-of-truth order:** executable implementation and configuration loaders, then Makefiles and dependency declarations, then this document and other explanatory material. Inspect function bodies rather than trusting comments when they disagree.
 
-Paths are relative to the repository root containing `news_agent/`, `financials_agent/`, and `orchestrator_agent/`. If these components have been moved, locate the named modules and symbols in the current checkout; do not recreate old directories to match this document. The inspected source snapshot does not contain Dockerfiles, Compose definitions, datasets, model weights, or test directories.
+Paths are relative to the lab root containing `scripts/`, `tasks/`, and `references/`. Application components remain under `scripts/news-agent/`, `scripts/financials-agent/`, `scripts/orchestrator-agent/`, and `scripts/client/`. The lab includes Compose definitions for OpenSearch and Dashboards and helpers for local model inference. Supply the source corpora separately and download model weights if using the local-model helpers. See [INSTA.md](INSTA.md) for the managed runtime and [runtime contracts](references/agent-contracts.md) for verification boundaries.
 
 ## 2. System contract
 
@@ -19,7 +19,7 @@ Paths are relative to the repository root containing `news_agent/`, `financials_
 | Authority | Application code constrains routing, source categories, tool selection, and release; model output is a proposal, not permission. |
 | Domain ownership | News owns company developments and reporting; Financial owns filing analysis, public-security identity, and market information. |
 | Delegation | The Orchestrator calls specialists over A2A. It does not query their OpenSearch indices or MCP tools directly. |
-| Planning versus generation | Nemotron proposes plans and completion decisions and supplies advisory review; Qwen generates evidence-grounded prose. These roles have separate model gateways. |
+| Planning versus generation | The planning model proposes plans, completion decisions, and advisory review; the generation model writes evidence-grounded prose. These roles have separate model gateways, even when one hosted model serves both. |
 | Evidence ownership | Specialists assign evidence identifiers and render source metadata. Models may reference registered evidence, not invent its provenance. |
 | Current versus historical data | Corpus retrieval and live tools remain separate evidence channels, even when both contribute to one answer. |
 | Bounded execution | Orchestration and correction attempts have explicit limits. No open-ended autonomous execution loop is implemented. |
@@ -30,24 +30,25 @@ These rules describe the default configuration, with all three governance check 
 
 ### Runtime topology
 
-```text
-Client / CLI
-  -> Orchestrator :10000  [OpenAI-compatible chat-completions subset]
-       -> News Expert :9001  [A2A]
-            -> OpenSearch :9200 / techcomp-vector-chunks
-            -> News MCP :8765/mcp -> current-news provider
-       -> Financial Expert :9002  [A2A]
-            -> OpenSearch :9200 / financial-filings-vector-chunks
-            -> Financial MCP :8766/mcp -> market-data provider
-
-All three agents -> planning/review model :8002/v1
-All three agents -> answer-generation model :8001/v1
-Specialist RAG pipelines -> local embedding model
+```mermaid
+flowchart TD
+    C["Client"] --> O["Orchestrator :10000"]
+    O --> N["News Expert :9001"]
+    O --> F["Financial Expert :9002"]
+    N --> OS["OpenSearch"]
+    F --> OS
+    N --> NM["Tavily MCP :8765/mcp"]
+    F --> FM["Finnhub MCP :8766/mcp"]
 ```
 
-Default model identifiers are `nvidia/Nemotron-Orchestrator-8B`, `Qwen/Qwen2.5-7B-Instruct`, and `Qwen/Qwen3-Embedding-0.6B`. These are configuration defaults, not proof that particular weights are installed. The local model servers have their own artifact-path settings, and agents can target external compatible endpoints.
+News uses `agenticrag-technews-vector-chunks`; Financial uses
+`agenticrag-finfile-vector-chunks` by default. All three agents call the
+configured planning/review and generation endpoints. Specialist RAG pipelines
+compute query embeddings locally.
 
-**Source:** [News settings](news_agent/src/common/config.py), [Financial settings](financials_agent/src/common/config.py), [Orchestrator settings](orchestrator_agent/src/host_agent/config.py), and [`create_routing_agent`](orchestrator_agent/src/host_agent/routing_agent.py).
+OpenAI Chat Completions is the default inference profile, with `gpt-6-luna` for both roles. Anthropic uses its Messages API and defaults to `claude-haiku-5-5`. The agents select Anthropic when only its hosted API key is present. The compatible profile uses the local Nemotron planning service on port 8002 and Qwen synthesis service on port 8001 by default. The two specialists generate embeddings locally with `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions).
+
+**Source:** [News settings](scripts/news-agent/src/common/config.py), [Financial settings](scripts/financials-agent/src/common/config.py), [Orchestrator settings](scripts/orchestrator-agent/src/host_agent/config.py), and [`create_routing_agent`](scripts/orchestrator-agent/src/host_agent/routing_agent.py).
 
 ## 3. Task-to-source map
 
@@ -55,18 +56,19 @@ Open the listed files before implementing the corresponding component. The speci
 
 | Task | Start here | Main symbols or contracts |
 |---|---|---|
-| Change client-facing HTTP behavior | [Orchestrator entry point](orchestrator_agent/src/host_agent/__main__.py), [client](orchestrator_agent/client.py) | `ChatCompletionRequest`, `create_app`, `_session_id` |
-| Change routing or identity policy | [Policy manager](orchestrator_agent/src/host_agent/policy_manager.py), [routing workflow](orchestrator_agent/src/host_agent/routing_agent.py) | `NewsFinancePolicyManager.assess`, `validate_plan`, `_canonicalize_specialist_requests` |
-| Change orchestration contracts or model calls | [Models](orchestrator_agent/src/host_agent/models.py), [model gateway](orchestrator_agent/src/host_agent/llm_client.py) | `RoutingPlan`, `CompletionDecision`, `NemotronOrchestrator` |
-| Change specialist delegation or result parsing | [A2A connection](orchestrator_agent/src/host_agent/remote_agent_connection.py) | `RemoteAgentConnection`, `normalize_specialist_response` |
-| Build a news-like expert | [News workflow](news_agent/src/news_agent/news_agent.py), [contracts](news_agent/src/news_agent/models.py), [governance](news_agent/src/news_agent/governance.py) | `NewsAgent`, `RoutePlan`, `EvidenceItem` |
-| Build a financial-like expert | [Financial workflow](financials_agent/src/financials_agent/financials_agent.py), [planner](financials_agent/src/financials_agent/planner.py), [governance](financials_agent/src/financials_agent/governance.py) | `FinancialsAgent`, `deterministic_plan`, `merge_model_plan`, `verify_answer` |
-| Change corpus ingestion or retrieval | [News ingestion](news_agent/src/ingest.py), [News retrieval](news_agent/src/news_agent/rag.py), [Financial ingestion](financials_agent/src/ingest.py), [Financial retrieval](financials_agent/src/financials_agent/retrieval.py) | `ingest`, `HistoricalNewsRetriever`, `FinancialFilingsRAG` |
-| Change index mappings or vector queries | [News OpenSearch helpers](news_agent/src/common/opensearch_client.py), [Financial OpenSearch helpers](financials_agent/src/common/opensearch_client.py) | `ensure_index`, `knn_search`; implementations differ |
-| Replace a live-data provider | [News MCP client](news_agent/src/news_agent/mcp_news.py), [News MCP server](news_agent/src/tavily_mcp_server.py), [Financial MCP client](financials_agent/src/financials_agent/mcp_client.py), [Financial MCP server](financials_agent/src/financials_agent/finnhub_server.py) | Tool signatures, result normalization, timeouts, error traces |
-| Expose a specialist through A2A | [News entry point](news_agent/src/news_agent/__main__.py), [News executor](news_agent/src/news_agent/agent_executor.py), [Financial entry point](financials_agent/src/financials_agent/__main__.py), [Financial executor](financials_agent/src/financials_agent/financials_executor.py) | Agent cards, executors, task lifecycle, artifacts |
-| Change audit persistence | [News audit](news_agent/src/news_agent/audit.py), [Financial audit](financials_agent/src/financials_agent/audit.py), [Orchestrator audit](orchestrator_agent/src/host_agent/audit.py) | `AuditLogger`, `AuditLog`, hash-chain verification |
-| Change local model serving | [Generator service](slm_service/slm_service.py), [planning service](orch_service/orch_service.py) | `create_app`, local GGUF/MLX loading |
+| Change client-facing HTTP behavior | [Orchestrator entry point](scripts/orchestrator-agent/src/host_agent/__main__.py), [client](scripts/client/client.py) | `ChatCompletionRequest`, `create_app`, `_session_id` |
+| Change routing or identity policy | [Policy manager](scripts/orchestrator-agent/src/host_agent/policy_manager.py), [routing workflow](scripts/orchestrator-agent/src/host_agent/routing_agent.py) | `NewsFinancePolicyManager.assess`, `validate_plan`, `_canonicalize_specialist_requests` |
+| Change orchestration contracts or model calls | [Models](scripts/orchestrator-agent/src/host_agent/models.py), [model gateway](scripts/orchestrator-agent/src/host_agent/llm_client.py) | `RoutingPlan`, `CompletionDecision`, `NemotronOrchestrator` |
+| Change specialist delegation or result parsing | [A2A connection](scripts/orchestrator-agent/src/host_agent/remote_agent_connection.py) | `RemoteAgentConnection`, `normalize_specialist_response` |
+| Build a news-like expert | [News workflow](scripts/news-agent/src/news_agent/news_agent.py), [contracts](scripts/news-agent/src/news_agent/models.py), [governance](scripts/news-agent/src/news_agent/governance.py) | `NewsAgent`, `RoutePlan`, `EvidenceItem` |
+| Build a financial-like expert | [Financial workflow](scripts/financials-agent/src/financials_agent/financials_agent.py), [planner](scripts/financials-agent/src/financials_agent/planner.py), [governance](scripts/financials-agent/src/financials_agent/governance.py) | `FinancialsAgent`, `deterministic_plan`, `merge_model_plan`, `verify_answer` |
+| Change corpus ingestion or retrieval | [News ingestion](scripts/news-agent/src/ingest.py), [News retrieval](scripts/news-agent/src/news_agent/rag.py), [Financial ingestion](scripts/financials-agent/src/ingest.py), [Financial retrieval](scripts/financials-agent/src/financials_agent/retrieval.py) | `ingest`, `HistoricalNewsRetriever`, `FinancialFilingsRAG` |
+| Change index mappings or vector queries | [News OpenSearch helpers](scripts/news-agent/src/common/opensearch_client.py), [Financial OpenSearch helpers](scripts/financials-agent/src/common/opensearch_client.py) | `ensure_index`, `knn_search`; implementations differ |
+| Replace a live-data provider | [News MCP client](scripts/news-agent/src/news_agent/mcp_news.py), [News MCP server](scripts/news-agent/src/tavily_mcp_server.py), [Financial MCP client](scripts/financials-agent/src/financials_agent/mcp_client.py), [Financial MCP server](scripts/financials-agent/src/financials_agent/finnhub_server.py) | Tool signatures, result normalization, timeouts, error traces |
+| Expose a specialist through A2A | [News entry point](scripts/news-agent/src/news_agent/__main__.py), [News executor](scripts/news-agent/src/news_agent/agent_executor.py), [Financial entry point](scripts/financials-agent/src/financials_agent/__main__.py), [Financial executor](scripts/financials-agent/src/financials_agent/financials_executor.py) | Agent cards, executors, task lifecycle, artifacts |
+| Change audit persistence | [News audit](scripts/news-agent/src/news_agent/audit.py), [Financial audit](scripts/financials-agent/src/financials_agent/audit.py), [Orchestrator audit](scripts/orchestrator-agent/src/host_agent/audit.py) | `AuditLogger`, `AuditLog`, hash-chain verification |
+| Change model provider selection or wire format | [News](scripts/news-agent/src/common/config.py), [Financials](scripts/financials-agent/src/common/config.py), [Orchestrator](scripts/orchestrator-agent/src/host_agent/config.py), [News client](scripts/news-agent/src/common/inference_client.py), [Financials client](scripts/financials-agent/src/common/inference_client.py), [Orchestrator client](scripts/orchestrator-agent/src/host_agent/inference_client.py) | Provider flags, role overrides, Chat Completions and Messages requests |
+| Change local model serving | [Generator service](scripts/introduction/slm_service/slm_service.py), [planning service](scripts/introduction/orch_service/orch_service.py) | `create_app`, local GGUF/MLX loading |
 
 ## 4. Interfaces and data crossing each boundary
 
@@ -90,11 +92,11 @@ Example request body:
 }
 ```
 
-This is a compatible subset, not a complete implementation of the public API. Streaming requests receive HTTP `400`; response token-usage fields are zero placeholders. The request's `model` value is echoed in the response rather than selecting the internal planning or generation endpoint. Accepted `temperature` and `max_tokens` fields are not forwarded as agent configuration overrides.
+This is a compatible subset, not a complete implementation of the public API. Streaming requests receive HTTP `400`; response token-usage fields are zero placeholders. The request's `model` value is echoed in the response rather than selecting the internal planning or generation endpoint. Accepted `temperature` and `max_completion_tokens` fields are not forwarded as agent configuration overrides.
 
 Clients send the conversation on every request. A stable `user` value supplies the session key; without one, the server hashes the entire transcript, so the key changes as the conversation grows. This field is a session identifier, not authenticated identity. The included demo client uses a fixed session value; a multi-user deployment must not reuse it for every user.
 
-**Source:** [`ChatCompletionRequest`, `_session_id`, `create_app`](orchestrator_agent/src/host_agent/__main__.py), [demo client](orchestrator_agent/client.py).
+**Source:** [`ChatCompletionRequest`, `_session_id`, `create_app`](scripts/orchestrator-agent/src/host_agent/__main__.py), [demo client](scripts/client/client.py).
 
 ### 4.2 Orchestrator to specialists: A2A
 
@@ -106,13 +108,13 @@ The host's `SpecialistResponse` is therefore an **internal normalized envelope**
 
 A2A task completion means the task reached a terminal response. That response may contain a scope redirect, withheld answer, or evidence limit, not a successful factual answer. Artifact/status handling must preserve this distinction.
 
-**Source:** [specialist response contract](orchestrator_agent/src/host_agent/models.py), [`normalize_specialist_response`](orchestrator_agent/src/host_agent/remote_agent_connection.py), and the specialist entry points/executors in the source map.
+**Source:** [specialist response contract](scripts/orchestrator-agent/src/host_agent/models.py), [`normalize_specialist_response`](scripts/orchestrator-agent/src/host_agent/remote_agent_connection.py), and the specialist entry points/executors in the source map.
 
 ### 4.3 Specialists to tools: MCP
 
 Both MCP servers use Streamable HTTP at `/mcp`. Requirements pin the Python package `mcp==2.0.0`; do not treat that package version as a separately verified wire-protocol version.
 
-The News tool is `search_technology_news(question: str)`. It receives the extracted user question and returns bounded news results with provenance. The adapter converts them into `EvidenceItem` objects before generation. The current provider implementation is in [`tavily_client.py`](news_agent/src/common/tavily_client.py).
+The News tool is `search_technology_news(question: str)`. It receives the extracted user question and returns bounded news results with provenance. The adapter converts them into `EvidenceItem` objects before generation. The current provider implementation is in [`tavily_client.py`](scripts/news-agent/src/common/tavily_client.py).
 
 Financial exposes the following bounded interfaces:
 
@@ -125,7 +127,7 @@ get_recent_quarterly_earnings(symbol: str, limit: int = 4)
 get_earnings_calendar(symbol: str, from_date: str = "", to_date: str = "")
 ```
 
-The allowed names live in `planner.ALLOWED_TOOLS`; the MCP client produces `ToolCallTrace` records with success, error, latency, arguments, and structured data. The current market provider uses HTTP GET requests in [`FinnhubService`](financials_agent/src/financials_agent/finnhub.py). There is no arbitrary URL-fetch tool or unrestricted shell tool in these specialist interfaces.
+The allowed names live in `planner.ALLOWED_TOOLS`; the MCP client produces `ToolCallTrace` records with success, error, latency, arguments, and structured data. The current market provider uses HTTP GET requests in [`FinnhubService`](scripts/financials-agent/src/financials_agent/finnhub.py). There is no arbitrary URL-fetch tool or unrestricted shell tool in these specialist interfaces.
 
 MCP is the tool/data boundary; A2A is the delegation boundary. The A2A SDK's `AgentSkill` card metadata is also distinct from a coding assistant's installable Agent Skill.
 
@@ -133,15 +135,15 @@ MCP is the tool/data boundary; A2A is the delegation boundary. The A2A SDK's `Ag
 
 **Responsibility:** historical and current technology-company reporting, including AI activity, products, research, partnerships, acquisitions, and strategy. Financial metrics, public-market status, SEC analysis, valuation, and investment recommendations belong elsewhere.
 
-`NewsAgent.ainvoke` extracts the user question from the host envelope, checks input, and obtains a retrieval plan. `fallback_route` supplies deterministic temporal/domain signals; `_route` constrains Nemotron's proposal through `enforce_route_boundaries`. Under enabled policy checks, a financial-only request returns a redirect without retrieval.
+`NewsAgent.ainvoke` extracts the user question from the host envelope, checks input, and obtains a retrieval plan. `fallback_route` supplies deterministic temporal/domain signals; `_route` constrains the planning model's proposal through `enforce_route_boundaries`. Under enabled policy checks, a financial-only request returns a redirect without retrieval.
 
-Historical retrieval and current-news MCP search run concurrently when both are selected. The workflow deduplicates evidence, assigns `H#` and `W#` identifiers, and supplies a JSON Lines evidence registry to Qwen. Source text is designated untrusted data; JSON serialization is a formatting boundary, not a complete prompt-injection defense.
+Historical retrieval and current-news MCP search run concurrently when both are selected. The workflow deduplicates evidence, assigns `H#` and `W#` identifiers, and supplies a JSON Lines evidence registry to the generation model. Source text is designated untrusted data; JSON serialization is a formatting boundary, not a complete prompt-injection defense.
 
-Deterministic checks reject recognized unknown citations, the absence of a valid citation when evidence exists, and configured financial-domain output patterns. Nemotron supplies advisory review. A failed deterministic check or generation attempt can trigger correction; the default is one correction after the initial attempt. Application code renders the final Sources section and audit identifier.
+Deterministic checks reject recognized unknown citations, the absence of a valid citation when evidence exists, and configured financial-domain output patterns. The planning model supplies advisory review. A failed deterministic check or generation attempt can trigger correction; the default is one correction after the initial attempt. Application code renders the final Sources section and audit identifier.
 
 With evidence checks enabled, zero evidence produces a terminal no-evidence response. If only one of two requested source channels succeeds, the answer may use that evidence with an explicit gap notice. Historical retrieval is not automatically a fallback for live-tool failure; selected channels come from the plan.
 
-**Source:** [`NewsAgent`](news_agent/src/news_agent/news_agent.py), [News governance](news_agent/src/news_agent/governance.py).
+**Source:** [`NewsAgent`](scripts/news-agent/src/news_agent/news_agent.py), [News governance](scripts/news-agent/src/news_agent/governance.py).
 
 ## 6. Financial Expert
 
@@ -153,11 +155,11 @@ When the user has not supplied a ticker, the approved resolver establishes one o
 
 After identity resolution, selected filing retrieval and market-tool work run concurrently. Filing retrieval applies an exact `symbol` term filter inside the OpenSearch k-NN query. Filing evidence receives `F#` identifiers; market and resolver evidence receives `M#` identifiers. The MCP client processes its requested tool sequence in order.
 
-Qwen generates from the assembled registry. `normalize_generated_answer` rebuilds source metadata and the assigned audit ID without adding missing claim citations. Deterministic verification checks response structure, recognized citation IDs/namespaces, and prohibited output patterns; Nemotron review is advisory. A deterministic rejection permits one bounded correction, followed by release or withholding.
+The generation model writes from the assembled registry. `normalize_generated_answer` rebuilds source metadata and the assigned audit ID without adding missing claim citations. Deterministic verification checks response structure, recognized citation IDs/namespaces, and prohibited output patterns; Planning-model review is advisory. A deterministic rejection permits one bounded correction, followed by release or withholding.
 
 For a ticker-based quote-only request, the baseline selects market data without SEC retrieval. A company-name quote additionally needs symbol resolution. Combined filing/market requests may proceed with partial evidence and warnings when at least some requested evidence exists; the current gate is not a guarantee that every requested source category succeeded.
 
-**Source:** [Financial workflow](financials_agent/src/financials_agent/financials_agent.py), [planner](financials_agent/src/financials_agent/planner.py), [retrieval](financials_agent/src/financials_agent/retrieval.py), [governance](financials_agent/src/financials_agent/governance.py).
+**Source:** [Financial workflow](scripts/financials-agent/src/financials_agent/financials_agent.py), [planner](scripts/financials-agent/src/financials_agent/planner.py), [retrieval](scripts/financials-agent/src/financials_agent/retrieval.py), [governance](scripts/financials-agent/src/financials_agent/governance.py).
 
 ## 7. Orchestrator and bounded feedback loop
 
@@ -170,7 +172,7 @@ Assess newest request and identity
   -> obtain and validate a routing plan, or use deterministic fallback
   -> construct specialist request envelopes in application code
   -> call selected specialists, concurrently for combined routes
-  -> request one bounded completion decision from Nemotron
+  -> request one bounded completion decision from the planning model
   -> optionally call one unused specialist within the remaining budget
   -> synthesize when both specialists contributed
   -> perform enabled checks, compose output, and append audit
@@ -190,7 +192,7 @@ These are implementation contracts, not environment-backed tuning knobs. `handle
 
 ### Completion and composition
 
-Nemotron's completion decision consumes specialist status/evidence-availability metadata, not raw filings or tool results. A combined result is generated by Qwen from specialist response text, citations, timestamps, and warnings. Validation rejects introduced citations and requires citation representation from each specialist that supplied cited text; it does not require every source citation to appear in the final prose.
+The planning model's completion decision consumes specialist status/evidence-availability metadata, not raw filings or tool results. A combined result is generated by the generation model from specialist response text, citations, timestamps, and warnings. Validation rejects introduced citations and requires citation representation from each specialist that supplied cited text; it does not require every source citation to appear in the final prose.
 
 When combined synthesis fails, the Orchestrator can return separately labeled specialist sections rather than discard them. A failed specialist remains an explicit limit; the host does not compensate by directly querying its data sources.
 
@@ -200,13 +202,13 @@ A2A context IDs are cached in memory under `(session_id, specialist, normalized_
 
 The Orchestrator's A2A and model clients are created and closed for each request/call rather than reused across Flask request event loops. Preserve this lifecycle when replacing gateways.
 
-**Source:** [`RoutingAgent.handle_messages`, `_validate_completion`, `_validate_synthesized_content`](orchestrator_agent/src/host_agent/routing_agent.py), [policy manager](orchestrator_agent/src/host_agent/policy_manager.py), [model gateway](orchestrator_agent/src/host_agent/llm_client.py), [A2A connection](orchestrator_agent/src/host_agent/remote_agent_connection.py).
+**Source:** [`RoutingAgent.handle_messages`, `_validate_completion`, `_validate_synthesized_content`](scripts/orchestrator-agent/src/host_agent/routing_agent.py), [policy manager](scripts/orchestrator-agent/src/host_agent/policy_manager.py), [model gateway](scripts/orchestrator-agent/src/host_agent/llm_client.py), [A2A connection](scripts/orchestrator-agent/src/host_agent/remote_agent_connection.py).
 
 ## 8. Retrieval and ingestion contracts
 
 ### Shared choices
 
-Both ingestion CLIs default to **2,048-character chunks, 256-character overlap, and embedding batches of 16**. These are characters, not tokens. The callable `ingest` functions separately default to batches of 32; pass explicit values when invoking them programmatically.
+Both ingestion CLIs default to **512-character chunks, 128-character overlap, and embedding batches of 16**. These are characters, not tokens. The callable `ingest` functions separately default to batches of 32; pass explicit values when invoking them programmatically.
 
 Both embedding wrappers request L2-normalized vectors, and the indices use Lucene HNSW with cosine similarity. The model supplies the embedding dimension. Keep ingestion and query encoders compatible and re-embed the corpus when changing embedding models, even when vector dimensions happen to match.
 
@@ -216,7 +218,7 @@ The chunk choices trade local context against retrieval granularity, duplicated 
 |---|---|---|
 | Input | CSV requiring `title` and `content`; optional identity, URL, date, domain, and tags | Recursively discovered `.md` filings with optional JSON sidecars |
 | Default location | `./ai_media_dataset_20250911-1000lines.csv` | `./quarterly_filings` |
-| Index | `techcomp-vector-chunks` | `financial-filings-vector-chunks` |
+| Index | `agenticrag-technews-vector-chunks` | `agenticrag-finfile-vector-chunks` |
 | Embedding input | Title/date/domain/tags plus chunk | Chunk text |
 | Evidence text | Original chunk, trimmed for prompts | Original chunk, trimmed for prompts |
 | Default `RAG_TOP_K` / `RAG_NUM_CANDIDATES` | `5` / `5` | `3` / `3` |
@@ -235,7 +237,7 @@ News checks existing vector dimensions and can add missing mapping fields. Finan
 
 **Operational caution:** ingestion performs delete-then-index updates, not transactional dataset swaps. A failed re-ingestion can leave partial data; files removed from the Financial input tree are not automatically discovered and deleted from the index. News `--recreate-index` deletes the entire target index. Confirm the intended target and approval before running destructive operations against shared data.
 
-**Source:** [News ingestion](news_agent/src/ingest.py), [Financial ingestion](financials_agent/src/ingest.py), [News diversity selection](news_agent/src/news_agent/rag.py), both OpenSearch helpers in the source map, and [embedding normalization](news_agent/src/common/embeddings.py).
+**Source:** [News ingestion](scripts/news-agent/src/ingest.py), [Financial ingestion](scripts/financials-agent/src/ingest.py), [News diversity selection](scripts/news-agent/src/news_agent/rag.py), both OpenSearch helpers in the source map, and [embedding normalization](scripts/news-agent/src/common/embeddings.py).
 
 ## 9. Evidence, governance, and audit behavior
 
@@ -264,7 +266,7 @@ RELEASE_CHECKS_ENABLED=true
 
 Policy checks constrain domain behavior; evidence checks validate recognized references and evidence availability; release checks govern component-specific structural/completion behavior. The switches are separate, and exact checks differ by component. Turning off release checks does not automatically disable policy and evidence checks.
 
-**Important current behavior:** the specialist Nemotron verifier is advisory. A negative, unavailable, or malformed advisory verdict does not veto a deterministic pass. News records advisory issues; Financial merges them into verification reasons without replacing the deterministic approval result. Deterministic rejection still drives correction/withholding. Do not describe this as unanimous approval by two independent verifiers.
+**Important current behavior:** the specialist model verifier is advisory. A negative, unavailable, or malformed advisory verdict does not veto a deterministic pass. News records advisory issues; Financial merges them into verification reasons without replacing the deterministic approval result. Deterministic rejection still drives correction/withholding. Do not describe this as unanimous approval by two independent verifiers.
 
 Current citation checks are pattern-based provenance/structure checks, not exhaustive claim-level entailment tests. A valid citation can still be attached to an unsupported claim. Citation presence, JSON evidence formatting, and a model-review prompt do not prove semantic correctness or resistance to prompt injection.
 
@@ -280,31 +282,32 @@ Audit records include identifiers, policy/planning outcomes, evidence provenance
 
 Hash-chain verification checks local record consistency; it is not immutable external attestation. The in-process locks and in-memory task/context stores also do not establish a multi-worker durability design.
 
-**Source:** [News contracts](news_agent/src/news_agent/models.py), [Financial contracts](financials_agent/src/financials_agent/models.py), the governance/audit files in the source map, [`FinancialsAgent._finalize`](financials_agent/src/financials_agent/financials_agent.py), and [Financial logging](financials_agent/src/common/logging.py).
+**Source:** [News contracts](scripts/news-agent/src/news_agent/models.py), [Financial contracts](scripts/financials-agent/src/financials_agent/models.py), the governance/audit files in the source map, [`FinancialsAgent._finalize`](scripts/financials-agent/src/financials_agent/financials_agent.py), and [Financial logging](scripts/financials-agent/src/common/logging.py).
 
 ## 10. Configuration and deployment boundaries
 
-Configure each component in its own process environment or component-local `.env`. Shared variable names such as `OPENSEARCH_INDEX` and `AUDIT_LOG_PATH` have different intended values per specialist; do not accidentally override all components with one index or audit destination.
+Configure managed runs through `insta` stack settings or the invoking shell; the CLI does not import `.env` files. Direct component execution also supports a component-local `.env` and a lab-root fallback, with existing process values taking precedence. The two experts have distinct default indexes. In an isolated component, `OPENSEARCH_INDEX` supplies a fallback index name. A shared value would redirect both specialists. `AUDIT_LOG_PATH` is also component-specific and should not be set to one shared file for all agents.
 
 | Concern | Configuration to inspect |
 |---|---|
-| Corpus | `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASS`, `OPENSEARCH_SSL`, `OPENSEARCH_INDEX`, `EMBEDDING_MODEL`, `RAG_*` |
-| Planning/review model | `ORCH_URL`, `ORCH_API_KEY`, `ORCH_MODEL` and the corresponding token/timeout settings |
-| Answer model | `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL` and the corresponding token/timeout settings |
+| Corpus | `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD`, `OPENSEARCH_SSL`, `OPENSEARCH_NEWS_INDEX`, `OPENSEARCH_FINANCIALS_INDEX`, `EMBEDDING_MODEL`, `RAG_*` |
+| Provider | `USE_EXTERNAL_OPENAI`, `USE_EXTERNAL_ANTHROPIC`, `USE_EXTERNAL_AI`. Hosted credentials come from `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. |
+| Planning/review model | `ORCH_URL`, `ORCH_MODEL`, `ORCH_MAX_TOKENS`, `ORCH_REQUEST_TIMEOUT`. Compatible endpoints can set `ORCH_API_KEY`. |
+| Answer model | `LLM_URL`, `LLM_MODEL`, `LLM_REQUEST_TIMEOUT`. Hosted profiles read `EXTERNAL_LLM_MAX_TOKENS`. Compatible endpoints also accept `LLM_MAX_TOKENS` and `LLM_API_KEY`. |
 | News service | `A2A_HOST`, `A2A_PORT`, `APP_URL`, `TAVILY_MCP_URL`, `TAVILY_API_KEY` |
 | Financial service | `FINANCIALS_AGENT_HOST`, `FINANCIALS_AGENT_PORT`, `FINANCIALS_AGENT_URL`, `FINANCIALS_MCP_URL`, `FINNHUB_API_KEY` |
 | Orchestrator | `ORCHESTRATOR_HOST`, `ORCHESTRATOR_PORT`, `NEWS_AGENT_URL`, `FINANCIAL_AGENT_URL` |
 | Audit/governance | `AUDIT_LOG_PATH`, the three `*_CHECKS_ENABLED` switches, and component-specific audit settings |
 
-The singular `FINANCIAL_AGENT_URL` in the host and plural `FINANCIALS_AGENT_URL` in the specialist are different existing keys. Model base URLs include `/v1`; MCP URLs include `/mcp`; specialist connection URLs identify the A2A service. Inspect each loader before changing external-model flags because loaders are not identical.
+The singular `FINANCIAL_AGENT_URL` in the host and plural `FINANCIALS_AGENT_URL` in the specialist are different existing keys. Model base URLs include `/v1`; MCP URLs include `/mcp`; specialist connection URLs identify the A2A service. Each agent resolves its provider and both model roles in its own configuration loader.
 
-The intended workshop packaging includes a development environment and OpenSearch with preloaded data. Container definitions and preload artifacts are absent from this inspected source snapshot, so image names, mounted paths, dependency installation, and preload behavior cannot be derived from these Python packages. Do not invent a `docker compose` command or claim data is pre-ingested without checking the actual deployment files.
+The laptop workshop runs Python from the checkout and keeps OpenSearch and Dashboards running from Task 1 through Task 5 with the [Compose definition](scripts/introduction/docker-compose.yaml). Each specialist ingests its own reduced dataset before querying its index. The managed `insta up` path provisions or attaches OpenSearch and starts the five Python services. Run the managed ingest operations to populate the two indexes. See the [laptop introduction](tasks/introduction.md) or the [managed workflow](INSTA.md) for the commands.
 
 Loopback defaults only work when callers share the required network namespace. A separate OpenSearch container needs an address reachable from the agent process. Bind addresses such as `0.0.0.0` and advertised A2A URLs serve different purposes; clients need a reachable advertised URL.
 
 The specialist `/health` routes report service configuration, not end-to-end dependency readiness. The Orchestrator entry point does not define a `/health` or `/v1/models` route. The separate local model services define their own health/model routes, but their weights must be provisioned independently.
 
-**Source:** the three agent settings modules in Section 2, [specialist entry points](news_agent/src/news_agent/__main__.py), [Financial health payload](financials_agent/src/financials_agent/__main__.py), [host entry point](orchestrator_agent/src/host_agent/__main__.py), and local model services in the source map.
+**Source:** the three agent settings modules in Section 2, [specialist entry points](scripts/news-agent/src/news_agent/__main__.py), [Financial health payload](scripts/financials-agent/src/financials_agent/__main__.py), [host entry point](scripts/orchestrator-agent/src/host_agent/__main__.py), and local model services in the source map.
 
 ## 11. Building similar components
 
@@ -341,15 +344,16 @@ Run these from the indicated component directory after provisioning dependencies
 
 | Directory | Existing targets | What they do |
 |---|---|---|
-| `news_agent/` | `make install`, `make ingest`, `make mcp`, `make agent`, `make query QUESTION="..."` | Install requirements, ingest CSV, start the tool server, start A2A, query the specialist. |
-| `financials_agent/` | `make install`, `make ingest`, `make mcp`, `make agent`, `make query QUESTION="..."`, `make audit` | Install requirements, ingest filings, start services, query, verify the audit chain. |
-| `orchestrator_agent/` | `make agent`, `make client`, `make audit` | Start the host, run the interactive client, verify its audit chain. |
+| `scripts/news-agent/` | `make install`, `make ingest`, `make mcp`, `make agent`, `make query QUESTION="..."` | Install requirements, ingest CSV, start the tool server, start A2A, query the specialist. |
+| `scripts/financials-agent/` | `make install`, `make ingest`, `make mcp`, `make agent`, `make query QUESTION="..."`, `make audit` | Install requirements, ingest filings, start services, query, verify the audit chain. |
+| `scripts/orchestrator-agent/` | `make agent`, `make audit` | Start the host and verify its audit chain. |
+| `scripts/client/` | `make client` | Run the interactive OpenAI-compatible client. |
 
-All three Makefiles reference tests, but test directories are absent from the inspected snapshot. A test target existing does not mean a test suite is present or passing. The Orchestrator has no `make install` target; dependency declarations are in its `requirements.txt`.
+The three agent Makefiles reference application tests, but those test directories are absent from the lab. The Orchestrator has no `make install` target; dependency declarations are in its `requirements.txt`.
 
-A useful build sequence is infrastructure and model endpoints, then each specialist's data/tool path, direct specialist queries, A2A delegation, and finally the client. Use an existing populated index or ingest approved sample data; do not treat re-ingestion as a mandatory read-only readiness check.
+A useful build sequence is infrastructure and model endpoints, then each specialist's data/tool path, direct specialist queries, A2A delegation, and finally the client. Tasks 2 and 3 ingest the reduced datasets into the two specialist indexes. Subsequent read-only checks inspect document counts and mappings.
 
-**Source:** [News Makefile](news_agent/Makefile), [Financial Makefile](financials_agent/Makefile), [Orchestrator Makefile](orchestrator_agent/Makefile).
+**Source:** [News Makefile](scripts/news-agent/Makefile), [Financial Makefile](scripts/financials-agent/Makefile), [Orchestrator Makefile](scripts/orchestrator-agent/Makefile), [Client Makefile](scripts/client/Makefile).
 
 ### Acceptance scenarios for derived implementations
 

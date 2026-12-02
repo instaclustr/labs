@@ -14,8 +14,8 @@ The preceding tasks established the independently governed experts. Here, the fo
 
 | Step | Activity | Checkpoint |
 |---|---|---|
-| 1 | Enter the existing development container and inspect effective settings. | The Orchestrator's source, model roles, service addresses, and limits are identified. |
-| 2 | Inspect the existing A2A delegation boundary. | Both configured expert interfaces are discoverable from the Orchestrator's container. |
+| 1 | Open the Orchestrator directory on your laptop and inspect its settings. | The Orchestrator's source, model roles, service addresses, and limits are identified. |
+| 2 | Inspect the existing A2A delegation boundary. | Both configured expert interfaces are discoverable from the laptop. |
 | 3 | Inspect deterministic routing and company continuity. | Domain ownership, identity ambiguity, and current-turn routing are distinguishable. |
 | 4 | Examine the bounded orchestration loop. | Completion, additional delegation, retries, and stopping conditions are understood. |
 | 5 | Test synthesis and release boundaries with synthetic evidence. | Citation provenance is distinguishable from claim correctness. |
@@ -31,17 +31,17 @@ In this lab, **MoE means routing work among separately governed agent applicatio
 
 Putting every tool and every document into one general-purpose prompt would leave that prompt responsible for deciding which authority applies. This architecture instead makes those responsibilities explicit in each domain expert. An expert can produce a result or explain an evidence limitation without another component silently replacing that limitation with a guess.
 
-The Orchestrator supplies the coordination needed to make those boundaries useful together. We have previously mentioned that the **harness**, controls request assessment, permitted delegates, model-output schemas, retries, response composition, and audit persistence. The model proposes actions within that harness.
+The Orchestrator supplies the coordination needed to make those boundaries useful together. The **harness**, the application code around the models, controls request assessment, permitted delegates, model-output schemas, retries, response composition, and audit persistence. The model proposes actions within that harness.
 
 ### The Orchestrator is a control plane, not a knowledge base
 
 The Orchestrator needs to determine **what is being requested, which expert owns the work, whether further delegation is permitted, and what can be released**. It does not need a second copy of the domain corpus.
 
-![Orchestrator Architecture](../images/orchestrator-agent/orchestrator-agent-architecture.png)
+[![Orchestrator Architecture](../images/orchestrator-agent/orchestrator-agent-architecture.png)](../architecture.md#7-orchestrator-and-bounded-feedback-loop)
 
 The Orchestrator has no direct OpenSearch, MCP, web-search, or market-data retrieval path. Shared environment variables do not change that execution path. When information is missing, it must work with an expert's result or limitation rather than query the underlying provider itself.
 
-This is an application boundary, not a security sandbox. The lab runs these processes in the same development container and supplies shared environment settings. The separation demonstrated here does not establish process isolation or per-expert credential isolation.
+This is an application boundary, not a security sandbox. The lab runs these processes on your laptop with a shared Python environment. The separation demonstrated here does not establish process isolation or per-expert credential isolation.
 
 [Implementation: runtime construction and execution](../scripts/orchestrator-agent/src/host_agent/routing_agent.py)
 
@@ -55,7 +55,7 @@ This is an application boundary, not a security sandbox. The lab runs these proc
 | Compose a combined answer | `LLM` synthesis model | The user request, synthesis guidance, and participating experts' response packages. |
 | Check and release | Deterministic application code | The plan, response envelopes, recognized citations, check results, and audit-write outcome. |
 
-The source names the control model **Nemotron** and the synthesis model **Qwen**. These names identify the original model roles, not a requirement that those exact models are active. Configuration can select external models, including the same provider/model for both roles. The responsibilities remain separate even when the model identifier is the same.
+In the standard workshop, your hosted provider serves both roles. The application sends the planner and the generator different instructions and evidence.
 
 The completion model does **not** receive expert response prose or retrieved passages. It receives status metadata. The synthesis model receives the response packages, but is instructed not to contribute facts from its own memory. This keeps the planning decision separate from domain answer generation.
 
@@ -65,22 +65,14 @@ The completion model does **not** receive expert response prose or retrieved pas
 
 Complete Task 1's environment and model validation. Leave the services established in [Task 2](news-agent.md) and [Task 3](financials-agent.md) running.
 
-The existing `lab` development container must remain running. The specialists use the pre-populated corpora on OpenSearch hosted by Instaclustr; no local OpenSearch or Dashboards service is required.
+Leave the OpenSearch and Dashboards containers from Task 1 running on your laptop. The specialists use the news and filing indexes you populated in Tasks 2 and 3.
 
 ## Step 1: enter the existing workspace
 
-Open two additional **host terminals**. From the host directory containing the Compose file, enter the existing development container in each:
+Open two additional terminals on your laptop. In each terminal, start at the lab root, activate the Python 3.12 virtual environment from Task 1, and enter the component directory:
 
 ```bash
-podman compose exec lab bash
-```
-
-When the environment was started with Podman, use `podman compose exec lab bash` instead. Keep using the engine selected in Task 1.
-
-In both **container shells**, enter the task directory:
-
-```bash
-cd /workspace/agentic-rag/4-orchestrator-agent
+cd scripts/orchestrator-agent
 pwd
 ```
 
@@ -89,7 +81,7 @@ pwd
 | **Orchestrator** | Run the Orchestrator service in the foreground. |
 | **Inspection** | Inspect configuration and contracts, run local exercises, and examine audits. |
 
-These are two shells in the same container. An export in one shell does not modify another shell or an already-running process.
+Use the same inference key from Task 1 in both terminals so the settings you inspect match the running Orchestrator. The experts’ MCP servers keep their own Tavily and Finnhub credentials.
 
 ### Inspect the settings the application will actually use
 
@@ -131,18 +123,16 @@ PY
 
 **Expected:** the default bind address is `0.0.0.0:10000`; expert base URLs use ports `9001` and `9002`; all three check categories are `True`; raw query auditing is `False`; the default audit path ends in `logs/orchestrator-audit.jsonl`. The fixed limits are three rounds, two specialist calls, one clarification, and one planner retry.
 
-This command prints selected settings, not API keys. Avoid publishing full environment dumps or expanded Compose output.
+This command reports the effective endpoints and models without displaying your API key.
 
-### Know which addresses belong to which container
+### Service addresses on your laptop
 
-| Component | Address from inside `lab` | Supplied Compose host publication |
+| Component | Address | How it runs |
 |---|---|---|
-| Orchestrator | `http://127.0.0.1:10000` | None. |
-| Existing News A2A service | `http://127.0.0.1:9001` | None. |
-| Existing Financial A2A service | `http://127.0.0.1:9002` | None. |
-| OpenSearch hosted by Instaclustr | The hosted endpoints configured for the specialists; not queried by the Orchestrator. | None; OpenSearch is not a local Compose service. |
-
-Keep the probes below inside `lab`. Binding the Python process to `0.0.0.0` does not publish its port to the host.
+| Orchestrator | `http://127.0.0.1:10000` | Local Python process started in Step 6. |
+| News A2A service | `http://127.0.0.1:9001` | Local Python process from Task 2. |
+| Financial A2A service | `http://127.0.0.1:9002` | Local Python process from Task 3. |
+| OpenSearch | `http://127.0.0.1:9200` | Compose service used by the two specialists. |
 
 [Implementation: configuration loading](../scripts/orchestrator-agent/src/host_agent/config.py)
 
@@ -214,7 +204,7 @@ The adapter uses an internal task stream. The Orchestrator's public HTTP endpoin
 
 A narrow route avoids unnecessary initial delegation and prevents unrelated expert output from becoming default context. A combined route joins two responsibilities; it does not merge their authority into a new unrestricted expert.
 
-![Routing Decisions](../images/orchestrator-agent/routing-decisions.png)
+[![Routing Decisions](../images/orchestrator-agent/routing-decisions.png)](../architecture.md#routing)
 
 The input sequence is deterministic assessment, a structured model proposal when appropriate, schema/policy validation, and application-owned request construction. Unsupported requests, unresolved identity, and multi-identity ambiguity can bypass the planner entirely. A planner failure falls back to the deterministic plan rather than granting more authority.
 
@@ -267,7 +257,7 @@ if plan.request_type != "financial" or plan.company != "NVIDIA":
 PY
 ```
 
-**Expected:** the fallback routes match the table of cases. The identity-free price question has a financial domain hint but a clarification plan, because identifying a domain does not identify a company. The follow-up retains `NVIDIA` and the previously supplied `NVDA` while selecting only the financial initial route.
+**Expected:** the fallback routes match the table of cases. The identity-free price question has a financial domain hint but a clarification plan, because identifying a domain does not identify a company. The follow-up retains `NVIDIA` and the supplied ticker `NVDA` while selecting only the financial initial route.
 
 These are **deterministic fallback results**, not recorded live model decisions. In particular, when the hint is clarification but a company is grounded, the policy validator can admit a model-selected domain route. The fallback result for "Tell me about Apple" is not a guarantee that every configured planner will ask the same clarification.
 
@@ -358,7 +348,7 @@ A failed stored-context continuation is retried only when it returns no text and
 
 A completed, failed, withheld, or evidence-limited expert result can all be terminal. A missing citation count is not an instruction to search an unrelated domain. The completion prompt tells the model to finish when the planned experts have returned terminal results and not to add another domain merely to conceal an evidence limit.
 
-![Output Validation and Release](../images/orchestrator-agent/orchestrator-output.png)
+[![Output Validation and Release](../images/orchestrator-agent/orchestrator-output.png)](../architecture.md#completion-and-composition)
 
 The deterministic completion validator enforces remaining budget, prevents repeat calls, and checks synthesis requirements for a finished combined route. It does **not** independently enforce every relevance instruction in the completion prompt.
 
@@ -409,7 +399,7 @@ Several distinctions prevent overreading these switches. The expert-result check
 
 The synthesis callback's citation validation is invoked even when the evidence switch is disabled. Typed route schemas and the fixed connection registry also remain. The switches are not a master control that turns every constraint off or makes arbitrary tools available.
 
-There is no separate final Nemotron review of the synthesized prose in this Orchestrator. Completion review happens earlier and sees status metadata. A failed enabled mechanical release check causes withholding; it does not start an additional general-purpose repair loop.
+The completion model reviews the specialists’ status metadata before synthesis. Application code checks the combined response and withholds it if an enabled release check fails.
 
 [Implementation: synthesis validation and release checks](../scripts/orchestrator-agent/src/host_agent/routing_agent.py)
 [Synthesis instructions and retry behavior](../scripts/orchestrator-agent/src/host_agent/llm_client.py)
@@ -424,12 +414,22 @@ make agent
 
 **Expected:** the log reports the configured bind address, normally `0.0.0.0:10000`, followed by Flask startup output. Startup alone does not contact every dependency, validate model credentials, or establish that a research request will succeed.
 
+From the **Inspection terminal**, send an empty user message to verify the local endpoint before opening the client:
+
+```bash
+curl -sS -w '\nHTTP %{http_code}\n' http://127.0.0.1:10000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"lab","messages":[{"role":"user","content":""}]}'
+```
+
+**Expected:** HTTP 400 with `error.code` equal to `missing_user_message`. The endpoint rejects this input before contacting a model or specialist.
+
 [Implementation: Make targets](../scripts/orchestrator-agent/Makefile)
 [HTTP request validation and response construction](../scripts/orchestrator-agent/src/host_agent/__main__.py)
 
 ## Completion checkpoint
 
-You have completed this task! Leave the **Orchestrator terminal** and earlier services running when continuing.
+Leave the **Orchestrator terminal**, both experts, their MCP servers, and the OpenSearch and Dashboards containers running for Task 5.
 
 The central MoE lesson is that:
 - **delegation must preserve authority and provenance**

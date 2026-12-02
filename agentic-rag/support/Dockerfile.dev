@@ -7,7 +7,7 @@ ARG PYTHON_VERSION=3.12
 FROM docker.io/library/python:${PYTHON_VERSION}-slim-bookworm
 
 # The publisher sets these constants in docker-compose.yml, not in a secret file.
-ARG LAB_REPO_URL=https://github.com/instaclustr/labs
+ARG LAB_REPO_URL=https://github.com/davidvonthenen/labs-mirror
 ARG LAB_REPO_REF=main
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -61,10 +61,6 @@ RUN ln -sfnT scripts/introduction /opt/lab/repository/1-introduction \
     && test -d /opt/lab/repository/3-financials-agent \
     && test -d /opt/lab/repository/4-orchestrator-agent \
     && test -d /opt/lab/repository/5-client
-
-# copy the local .env file into the following directories:
-COPY .env /opt/lab/repository/scripts/news-agent/.env
-COPY .env /opt/lab/repository/scripts/financials-agent/.env
 
 COPY requirements.txt /opt/lab/requirements.txt
 # Install CPU Torch first to avoid downloading an unused CUDA runtime on AMD64.

@@ -1,7 +1,7 @@
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""OpenAI-compatible clients for Nemotron orchestration and Qwen synthesis."""
+"""Model calls for host routing, completion decisions, and combined synthesis."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any, TypeVar
 
-from openai import AsyncOpenAI
 from pydantic import BaseModel, ValidationError
 
 from .config import Settings
+from .inference_client import InferenceClient
 from .models import (
     CompletionDecision,
     ModelCallTrace,
@@ -198,42 +198,31 @@ def _current_user_request(messages: Sequence[object]) -> str:
 
 
 class NemotronOrchestrator:
-    """Gateway for Nemotron control flow and the independent synthesis model."""
+    """Gateway for control flow and the independent synthesis model."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    def _orchestrator_client(self) -> AsyncOpenAI:
-        return AsyncOpenAI(
+    def _orchestrator_client(self) -> InferenceClient:
+        return InferenceClient(
+            self.settings,
             base_url=self.settings.orch_url,
-            api_key=self.settings.orch_api_key or "not-needed",
+            api_key=self.settings.orch_api_key,
             timeout=self.settings.orch_request_timeout,
-            max_retries=0,
         )
 
-    def _generator_client(self) -> AsyncOpenAI:
-        return AsyncOpenAI(
+    def _generator_client(self) -> InferenceClient:
+        return InferenceClient(
+            self.settings,
             base_url=self.settings.llm_url,
-            api_key=self.settings.llm_api_key or "not-needed",
+            api_key=self.settings.llm_api_key,
             timeout=self.settings.llm_request_timeout,
-            max_retries=0,
         )
 
     async def close(self) -> None:
         # Clients are request-local because Flask may execute async views on
         # different event loops across HTTP requests.
         return None
-
-    @staticmethod
-    def _response_content(response: Any) -> str:
-        choices = getattr(response, "choices", None) or []
-        if not choices:
-            raise RuntimeError("LLM service returned no choices")
-        message = getattr(choices[0], "message", None)
-        content = getattr(message, "content", None)
-        if not isinstance(content, str) or not content.strip():
-            raise RuntimeError("LLM service returned an empty message")
-        return content.strip()
 
     async def _structured_call(
         self,
@@ -261,37 +250,18 @@ class NemotronOrchestrator:
                     )
 
                 try:
-                    if self.settings.use_openai:
-                        response = await client.chat.completions.create(
-                            model=self.settings.orch_model,
-                            messages=[
-                                {"role": "system", "content": system_prompt},
-                                {
-                                    "role": "user",
-                                    "content": json.dumps(
-                                        payload, ensure_ascii=False, sort_keys=True
-                                    ),
-                                },
-                            ],
-                            max_completion_tokens=self.settings.orch_max_tokens,
-                        )
-                    else:
-                        response = await client.chat.completions.create(
-                            model=self.settings.orch_model,
-                            messages=[
-                                {"role": "system", "content": system_prompt},
-                                {
-                                    "role": "user",
-                                    "content": json.dumps(
-                                        payload, ensure_ascii=False, sort_keys=True
-                                    ),
-                                },
-                            ],
-                            temperature=0.0,
-                            max_completion_tokens=self.settings.orch_max_tokens,
-                        )
-                    content = self._response_content(response)
-                    parsed = schema.model_validate(_json_object(content))
+                    completion = await client.complete(
+                        model=self.settings.orch_model,
+                        messages=[
+                            {"role": "system", "content": system_prompt},
+                            {
+                                "role": "user",
+                                "content": json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                            },
+                        ],
+                        max_tokens=self.settings.orch_max_tokens,
+                    )
+                    parsed = schema.model_validate(_json_object(completion.text))
                     if validator is not None:
                         validator(parsed)
                     trace = ModelCallTrace(
@@ -332,7 +302,7 @@ class NemotronOrchestrator:
             attempts=attempts,
             error=last_error,
         )
-        raise OrchestrationModelError(last_error or "Nemotron call failed", trace)
+        raise OrchestrationModelError(last_error or "Orchestration model call failed", trace)
 
     async def plan(
         self,
@@ -480,42 +450,18 @@ class NemotronOrchestrator:
                     )
 
                 try:
-                    if self.settings.use_openai:
-                        response = await client.chat.completions.create(
-                            model=self.settings.llm_model,
-                            messages=[
-                                {"role": "system", "content": SYNTHESIS_SYSTEM_PROMPT},
-                                {
-                                    "role": "user",
-                                    "content": json.dumps(
-                                        payload,
-                                        ensure_ascii=False,
-                                        sort_keys=True,
-                                    ),
-                                },
-                            ],
-                            max_completion_tokens=self.settings.llm_max_tokens,
-                        )
-                    else:
-                        response = await client.chat.completions.create(
-                            model=self.settings.llm_model,
-                            messages=[
-                                {"role": "system", "content": SYNTHESIS_SYSTEM_PROMPT},
-                                {
-                                    "role": "user",
-                                    "content": json.dumps(
-                                        payload,
-                                        ensure_ascii=False,
-                                        sort_keys=True,
-                                    ),
-                                },
-                            ],
-                            temperature=self.settings.llm_temperature,
-                            top_p=self.settings.llm_top_p,
-                            max_completion_tokens=self.settings.llm_max_tokens,
-                        )
-
-                    content = self._response_content(response)
+                    completion = await client.complete(
+                        model=self.settings.llm_model,
+                        messages=[
+                            {"role": "system", "content": SYNTHESIS_SYSTEM_PROMPT},
+                            {
+                                "role": "user",
+                                "content": json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                            },
+                        ],
+                        max_tokens=self.settings.llm_max_tokens,
+                    )
+                    content = completion.text
                     validator(content)
                     trace = ModelCallTrace(
                         purpose="combined_synthesis",

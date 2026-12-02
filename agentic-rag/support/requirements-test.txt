@@ -1,0 +1,2 @@
+# Offline repository checks; separate from application runtime dependencies.
+PyYAML>=6,<7

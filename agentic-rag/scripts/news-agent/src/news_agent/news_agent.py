@@ -112,7 +112,7 @@ Return exactly these fields:
             )
             plan = RoutePlan.model_validate(parse_json_object(raw))
             if self.settings.policy_checks_enabled:
-                return enforce_route_boundaries(query, plan), "nemotron", None
+                return enforce_route_boundaries(query, plan), "orchestration_model", None
 
             need_historical = plan.need_historical
             need_realtime = plan.need_realtime
@@ -131,11 +131,11 @@ Return exactly these fields:
                         "contains_financial_request": False,
                     }
                 ),
-                "nemotron_policy_checks_disabled",
+                "orchestration_model_policy_checks_disabled",
                 None,
             )
         except Exception as exc:
-            LOGGER.exception("Nemotron route planning failed; using deterministic route")
+            LOGGER.exception("Route planning with %s failed; using deterministic route", self.settings.orch_model)
             if not self.settings.policy_checks_enabled:
                 deterministic = deterministic.model_copy(
                     update={
@@ -285,7 +285,7 @@ Return:
                 ]
             )
             result = VerificationResult.model_validate(parse_json_object(raw)).model_copy(
-                update={"verifier": "nemotron"}
+                update={"verifier": "orchestration_model"}
             )
             advisory_issues = list(result.issues)
             advisory_issues.extend(
@@ -304,15 +304,15 @@ Return:
                 update={
                     "approved": True,
                     "issues": list(dict.fromkeys(advisory_issues)),
-                    "verifier": "nemotron_advisory",
+                    "verifier": "orchestration_model_advisory",
                 }
             )
         except Exception as exc:
-            LOGGER.exception("Nemotron verification failed")
+            LOGGER.exception("Verification with %s failed", self.settings.orch_model)
             return VerificationResult(
                 approved=True,
                 issues=[f"Verifier unavailable or malformed: {exc}"],
-                verifier="nemotron_error",
+                verifier="orchestration_model_error",
             )
 
     @staticmethod

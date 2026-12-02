@@ -2,7 +2,7 @@
 
 ## Corpus availability
 
-The default workshop uses the pre-populated SEC-filing corpus and document embeddings on OpenSearch hosted by Instaclustr. The Financial Expert uses its configured connection and index; the source default is `agenticrag-finfile-vector-chunks`. The task's read-only probes inspect the effective index rather than assuming a local database address. No local OpenSearch or Dashboards startup, corpus-file preparation, or `make ingest` is required for this path. The ingestion implementation remains available for learning and for the required [native-only ingestion](NATIVE_SETUP.md#native-only-ingestion-for-tasks-2-and-3).
+Place the converted Markdown filings and any sidecars under `scripts/financials-agent/quarterly_filings/`. From `scripts/financials-agent/`, run `make ingest` against the OpenSearch service started in Task 1. The default index is `agenticrag-finfile-vector-chunks`. Check the ingest output and inspect the indexed chunks before retrieval. [Ingestion and corpus inspection](../tasks/financials-agent.md#step-2-ingest-and-inspect-the-sec-filings)
 
 ## Source map
 
@@ -26,7 +26,8 @@ These are the implementation files used by this task. When the overview and code
 | [`src/financials_agent/mcp_client.py`](../scripts/financials-agent/src/financials_agent/mcp_client.py) | MCP tool-call execution, timeouts, structured-result parsing, and tool-call traces. |
 | [`src/financials_agent/finnhub_server.py`](../scripts/financials-agent/src/financials_agent/finnhub_server.py) | Streamable HTTP MCP server exposing public-symbol resolution, company profiles, quotes, metrics, quarterly earnings, and earnings-calendar tools. |
 | [`src/financials_agent/finnhub.py`](../scripts/financials-agent/src/financials_agent/finnhub.py) | Typed Finnhub REST adapter, public-company symbol resolution, and normalization of market-data responses. |
-| [`src/financials_agent/llm.py`](../scripts/financials-agent/src/financials_agent/llm.py) | OpenAI-compatible planning, synthesis, and review calls with model-call trace and error handling. |
+| [`src/financials_agent/llm.py`](../scripts/financials-agent/src/financials_agent/llm.py) | OpenAI-compatible and Anthropic planning, synthesis, and review calls with model-call traces and error handling. |
+| [`src/common/inference_client.py`](../scripts/financials-agent/src/common/inference_client.py) | Agent-local OpenAI-compatible and Anthropic transport; role-specific endpoints and token usage. |
 | [`src/financials_agent/prompts.py`](../scripts/financials-agent/src/financials_agent/prompts.py) | Model instructions and evidence-bearing messages for planning, synthesis, and advisory release review. |
 | [`src/financials_agent/governance.py`](../scripts/financials-agent/src/financials_agent/governance.py) | Answer normalization, application-owned source formatting, deterministic release checks, and advisory model-verdict merging. |
 | [`src/financials_agent/audit.py`](../scripts/financials-agent/src/financials_agent/audit.py) | Hash-linked JSONL audit append, existing-chain validation, and command-line chain verification. |

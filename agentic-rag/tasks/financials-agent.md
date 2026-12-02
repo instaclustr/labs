@@ -2,11 +2,11 @@
 
 A financial answer can contain accurate numbers and still be misleading. The numbers might belong to another company, describe a different reporting period, or be presented as a current stock price when they came from an older document. A useful expert needs boundaries around both the information it retrieves and the conclusions it releases.
 
-In this task, you run the **Financial Expert**, the financial-domain application in the lab's **application-level Mixture of Experts (MoE)** architecture. It combines SEC filing passages already stored in OpenSearch with current market information obtained from Finnhub through MCP.
+In this task, you run the **Financial Expert**, the financial-domain application in the lab's **application-level Mixture of Experts (MoE)** architecture. It combines SEC filing passages you index in OpenSearch with current market information obtained from Finnhub through MCP.
 
 > **IMPORTANT:** Its job is to explain available financial evidence, not provide personalized investment recommendations.
 
-You will inspect the preloaded filings, test both data paths independently, ask financial questions, and examine input validation, output checks, and hash-linked audit records. This supplies the financial side of technology-company research: what the available filings report and what the market-data provider returns now.
+You will ingest and inspect the reduced filing dataset, test both data paths independently, ask financial questions, and examine input validation, output checks, and hash-linked audit records. This supplies the financial side of technology-company research: what the available filings report and what the market-data provider returns now.
 
 ## What you will learn
 
@@ -14,8 +14,8 @@ You will inspect the preloaded filings, test both data paths independently, ask 
 
 | Step | Activity | Checkpoint |
 |---|---|---|
-| 1 | Enter the development container and inspect configuration. | The Financial Expert's source, models, and service addresses are identified. |
-| 2 | Inspect the pre-populated hosted SEC corpus. | Available symbols, filing metadata, and date coverage are visible. |
+| 1 | Open the Financial Expert directory on your laptop and inspect its configuration. | The Financial Expert's source, models, and service addresses are identified. |
+| 2 | Ingest the reduced SEC filings and inspect the index. | Available symbols, filing metadata, and date coverage are visible. |
 | 3 | Retrieve filing passages directly. | Every returned passage belongs to the selected symbol. |
 | 4 | Start and test Finnhub through MCP. | The quote tool returns structured fields and timestamps, or a diagnosable error. |
 | 5 | Start the Financial Expert. | Its health endpoint and Agent Card respond. |
@@ -33,11 +33,11 @@ The expert has two financial evidence paths:
 
 A filing passage can support a statement about reported revenue. It cannot establish the current trading price. A quote can supply a market observation, but it does not replace the explanation and reporting context in a filing. **The source must be appropriate for the claim, not merely relevant to the company.**
 
-![Financials Expert Architecture](../images/financials-agent/financials-agent-architecture.png)
+[![Financials Expert Architecture](../images/financials-agent/financials-agent-architecture.png)](../architecture.md#6-financial-expert)
 
 The shared Agentic RAG pattern is described in [Task 2](news-agent.md#why-this-is-agentic-rag) in the [Why this is Agentic RAG](news-agent.md#why-this-is-agentic-rag) section. Here, deterministic code first selects permitted source categories and extracts company identity. The internal planner can refine that plan within its boundaries. The application gathers evidence, requests a candidate answer, checks it, and allows one correction before release or withholding. When both source categories are selected, filing retrieval and the market-tool batch run concurrently.
 
-The `ORCH` settings name the **planning and advisory-verification model inside this expert**. The `LLM` settings name its answer-generation model. The source retains Nemotron and Qwen names for these roles, but the effective provider and model come from configuration. See [Task 2's model-role explanation](news-agent.md#why-use-separate-planning-and-generation-models) for that separation.
+The `ORCH` settings name the **planning and advisory-verification model inside this expert**. The `LLM` settings name its answer-generation model. The standard setup uses the provider and model you validated in Task 1 for both roles. See [Task 2's model-role explanation](news-agent.md#why-use-separate-planning-and-generation-models) for that separation.
 
 [Implementation: execution workflow](../scripts/financials-agent/src/financials_agent/financials_agent.py)
 [Planning boundaries](../scripts/financials-agent/src/financials_agent/planner.py)
@@ -45,24 +45,16 @@ The `ORCH` settings name the **planning and advisory-verification model inside t
 
 ## Before you begin
 
-Complete Task 1's environment and model validation. The existing `lab` development container must be running and able to access the pre-populated SEC corpus on OpenSearch hosted by Instaclustr. No local OpenSearch or Dashboards service is required. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises. The development container already contains the Python environment and dependencies.
+Keep the OpenSearch and Dashboards containers from [Task 1](introduction.md) running on your laptop and leave the News services running in their own terminals. Obtain the reduced `quarterly_filings` dataset with its text-converted Markdown filings and any metadata sidecars. The workshop data is supplied separately from the code. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises.
 
 Finnhub receives the company/symbol and other arguments for the selected tools, rather than the entire financial question.
 
 ## Step 1: enter the existing workspace
 
-Open three **host terminal windows**. In each, enter the existing development container:
+Open three additional terminals on your laptop. In each terminal, start at the lab root, activate the Python 3.12 virtual environment from Task 1, and enter the component directory:
 
 ```bash
-podman compose exec lab bash
-```
-
-Run this from the host directory containing the Compose file. When the environment was started with Podman, use `podman compose exec lab bash` instead. Keep using the engine selected in Task 1.
-
-In each **container shell**, locate and enter the Financial Expert directory:
-
-```bash
-cd /workspace/agentic-rag/3-financials-agent
+cd scripts/financials-agent
 pwd
 ```
 
@@ -74,17 +66,15 @@ Use these names for the three new terminals:
 | **B** | Run the Financial Expert in the foreground. |
 | **C** | Inspect data, send questions, and examine governance and audits. |
 
-These are three shells in one development container. An environment export in one shell does not change the others or an already-running process.
+Use the same environment as Task 1 in these terminals so Terminal C reports the settings the services use. The Financial Expert in B uses your chosen `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for inference. The Finnhub MCP server in A uses its separate `FINNHUB_API_KEY` for live data.
 
 ### Check addresses and effective settings
 
-| Component | Address inside `lab` | Access from the host |
+| Component | Address on your laptop | Started by |
 |---|---|---|
-| OpenSearch hosted by Instaclustr | The hosted endpoint configured for the Financial Expert. | Remote service; no local OpenSearch port is published. |
-| Finnhub MCP | `http://127.0.0.1:8766/mcp` | Not published by the supplied Compose file. |
-| Financial Expert | `http://127.0.0.1:9002` | Not published by the supplied Compose file. |
-
-Keep all expert and MCP probes inside `lab`. OpenSearch is hosted outside this container; use the Financial Expert's configured client rather than a local database URL.
+| OpenSearch | `http://127.0.0.1:9200` | Compose in Task 1. |
+| Finnhub MCP | `http://127.0.0.1:8766/mcp` | Terminal A in Step 4. |
+| Financial Expert | `http://127.0.0.1:9002` | Terminal B in Step 5. |
 
 **Terminal C:**
 
@@ -113,15 +103,21 @@ for label, value in (
 PY
 ```
 
-**Expected:** OpenSearch points to the configured Instaclustr-hosted instance; the displayed filing index is the pre-populated corpus used by this workspace (the source default is `agenticrag-finfile-vector-chunks`); `top_k` and candidates are both `3`; all three check categories are `True`; the audit path defaults to `./logs/financials-audit.jsonl`. The embedding default is `Qwen/Qwen3-Embedding-0.6B`. Model identifiers should match the profile validated in Task 1.
+**Expected:** OpenSearch points to `127.0.0.1:9200` and the default filing index is `agenticrag-finfile-vector-chunks`. `top_k` and candidates are both `3`; all three check categories are `True`; the audit path defaults to `./logs/financials-audit.jsonl`. The embedding default is `sentence-transformers/all-MiniLM-L6-v2`. Model identifiers should match the profile validated in Task 1.
 
-This command prints selected settings, not credentials. Avoid publishing a full environment dump, `docker inspect`, or expanded Compose configuration.
+The settings check displays key presence without printing the key.
 
-## Step 2: inspect the preloaded SEC corpus
+## Step 2: ingest and inspect the SEC filings
 
-> **Use the pre-populated hosted data.** The workshop's SEC-filing corpus and document vectors are already populated on an OpenSearch instance hosted by Instaclustr. Do **not** run `make ingest`, delete the index, or recreate it during this walkthrough. Ingestion remains required for the separate [native setup](../references/NATIVE_SETUP.md#native-only-ingestion-for-tasks-2-and-3). The ingestion explanation below describes how the evidence is prepared without asking you to repeat that work.
+Place the reduced `quarterly_filings/` directory under `scripts/financials-agent/`. Preserve its filenames, ticker directories, and any JSON sidecars alongside their Markdown filings. In **Terminal C**, from `scripts/financials-agent/`, run:
 
-Before asking about a company's financials, check whether the corpus contains that issuer and the relevant reporting period. A populated index is not proof that every company or quarter is represented. The read-only probe uses [`load_settings()`](../scripts/financials-agent/src/common/config.py) and [`create_client()`](../scripts/financials-agent/src/common/opensearch_client.py) to inspect the same hosted index used by the Financial Expert.
+```bash
+make ingest
+```
+
+**Expected:** the log names each issuer as it reads the filings and reports a positive chunk count in the filing index from Step 1. Running ingest again replaces the chunks for each incoming relative filing path.
+
+Before asking about a company's financials, check whether the corpus contains that issuer and the relevant reporting period. A populated index is not proof that every company or quarter is represented. The read-only probe uses [`load_settings()`](../scripts/financials-agent/src/common/config.py) and [`create_client()`](../scripts/financials-agent/src/common/opensearch_client.py) to inspect the index used by the Financial Expert.
 
 **Terminal C:**
 
@@ -137,7 +133,7 @@ try:
     count = client.count(index=s.opensearch_index)["count"]
     print(f"Index: {s.opensearch_index}; indexed chunks: {count}")
     if count == 0:
-        raise SystemExit("The preloaded filing index is empty. Stop before retrieval.")
+        raise SystemExit("The filing index is empty. Check the ingest output before retrieval.")
 
     mapping = client.indices.get_mapping(index=s.opensearch_index)
     properties = mapping[s.opensearch_index]["mappings"]["properties"]
@@ -182,17 +178,17 @@ PY
 
 **Expected:** a positive chunk count, a `keyword` mapping for `symbol`, and a `knn_vector` embedding field using Lucene HNSW and cosine similarity. Inspect the actual dimension rather than assuming one. The aggregation shows available symbols and their dated coverage. Bucket counts count **chunks**, not distinct filings.
 
-The latest `filing_date` present is not proof of complete coverage through that date, and `fiscal_period` describes a reporting period rather than when the document was filed. Some records may omit either field. Do not convert a date in a filename into a verified filing date or a hard corpus cutoff. The supplied source archive does not include the actual filing dataset or a corpus manifest establishing the hosted data's collection cutoff.
+The latest `filing_date` present is not proof of complete coverage through that date, and `fiscal_period` describes a reporting period rather than when the document was filed. Some records may omit either field. Do not convert a date in a filename into a verified filing date or a hard corpus cutoff.
 
-This probe inspects the hosted filing index directly; no local Dashboards instance is needed.
+You can also inspect the filing index in OpenSearch Dashboards at `http://127.0.0.1:5601`.
 
 ### What is different about SEC ingestion?
 
-The chunk-size tradeoffs are already covered in [Task 2: What ingestion already did](news-agent.md#what-ingestion-already-did). The current Financial Expert command uses the same **2,048-character chunks**, **256-character overlap**, and **16-item embedding batches**. The financial-specific differences are:
+The chunk-size tradeoffs are already covered in [Task 2’s news ingestion explanation](news-agent.md#how-news-ingestion-works). The Financial Expert uses the same **512-character chunks**, **128-character overlap**, and **16-item embedding batches**. The financial-specific differences are:
 
-| Detail | Current Financial Expert behavior | Why it matters |
+| Detail | Financial Expert behavior | Why it matters |
 |---|---|---|
-| Input files | Recursively discovers `.md` filings under `./quarterly_filings`. | These are text-converted filings, not the article CSV format. No conversion or ingestion is required here. |
+| Input files | Recursively discovers `.md` filings under `./quarterly_filings`. | Ingest reads converted Markdown. Keep any metadata sidecars beside the filing they describe. |
 | Issuer identity | Uses sidecar `symbol`/`ticker` first, then a filename prefix such as `aapl-...`, then a suitable parent directory. | Each chunk carries the issuer label used to isolate retrieval. |
 | Filing metadata | Preserves form type, filing date, fiscal period, accession number, source URL, path, and chunk index when supplied. | A financial figure needs document and period context, not only a similarity score. |
 | Embedding input | Embeds the original chunk text; metadata remains in separate indexed fields. | The issuer boundary is an explicit filter, not a request for the embedding model to infer identity. |
@@ -203,13 +199,12 @@ The chunk-size tradeoffs are already covered in [Task 2: What ingestion already 
 
 ## Step 3: retrieve filing evidence without generating an answer
 
-Let's call the repository's filing retriever directly. Complete Step 2 first: initialization calls [`ensure_index()`](../scripts/financials-agent/src/common/opensearch_client.py), which can create an absent index. Do not use retrieval startup to provision or repair the hosted workshop corpus; resolve failed corpus checks with the workshop maintainer before continuing:
+Call the repository's filing retriever directly after Step 2 reports a positive chunk count. Initialization calls [`ensure_index()`](../scripts/financials-agent/src/common/opensearch_client.py), which can create an empty index. The example uses `AAPL`. If your reduced dataset covers a different issuer, use a symbol from Step 2’s issuer list here and in the filing questions in Step 6.
 
 ```bash
 python - <<'PY'
 import asyncio
 import json
-import os
 from src.common.config import load_settings
 from src.financials_agent.retrieval import FinancialFilingsRAG
 
@@ -238,7 +233,7 @@ PY
 
 **Expected:** up to three evidence items, labeled `F1`, `F2`, and `F3`, with a trace containing `symbol_filter`, `hit_count`, path/chunk locators, and scores. This direct probe does not call the planning or generation model, invoke Finnhub, or append an expert-request audit record.
 
-The first retrieval still loads the local embedding model and may download its files. Preloaded document vectors do not eliminate the need to embed a new question. Keep the same embedding model as the preloaded corpus; refer to [Task 2's retrieval explanation](news-agent.md#how-vector-retrieval-works-here) for the shared vector concepts.
+The retriever loads the same local embedding model used for ingestion and embeds the new question. [Task 2’s retrieval explanation](news-agent.md#how-vector-retrieval-works-here)
 
 ### Why an exact symbol filter matters
 
@@ -288,7 +283,7 @@ These are data-retrieval tools. There is no order-placement tool, arbitrary REST
 
 ### Start the MCP server
 
-**Terminal A**, with the Finnhub API key inherited from Compose or supplied in that shell:
+**Terminal A**, with `FINNHUB_API_KEY` available to the Finnhub MCP server:
 
 ```bash
 make mcp
@@ -304,7 +299,6 @@ make mcp
 python - <<'PY'
 import asyncio
 import json
-import os
 from src.common.config import load_settings
 from src.financials_agent.mcp_client import FinancialMCPClient
 
@@ -364,7 +358,7 @@ Health reports server/configuration state; it does not probe Finnhub, OpenSearch
 
 ## Step 6: ask the Financial Expert questions
 
-Run these sequentially in **Terminal C**, keeping `LAB_SYMBOL` set to the issuer selected earlier. The Makefile's `client` and `query` targets both run `python -m src.query`. Wording, provider data, latency, and model responses vary; the prompts are exercises, not fixed answer keys.
+Run these sequentially in **Terminal C**. Substitute a ticker from your indexed filings for `AAPL` if needed. The Makefile's `client` and `query` targets both run `python -m src.query`. Wording, provider data, latency, and model responses vary; the prompts are exercises, not fixed answer keys.
 
 ### Current quote only
 
@@ -432,7 +426,7 @@ While we didn't cover the input / output governance with the News Expert, this a
 
 A domain prompt is not an input boundary. The application must decide what work is permitted before giving a model or tool the opportunity to perform it. For this expert, the relevant boundaries are **financial scope, issuer identity, permitted source categories, and permitted tool names**.
 
-![Financial Agent Input Governance](../images/financials-agent/financial-agent-input.png)
+[![Financial Agent Input Governance](../images/financials-agent/financial-agent-input.png)](../architecture.md#6-financial-expert)
 
 Inspect the deterministic plan locally, without contacting external services. **Terminal C:**
 
@@ -459,7 +453,7 @@ PY
 
 That last distinction matters: **high risk is a classification, not an automatic input rejection in this implementation**. The workflow does not branch on that flag to block retrieval or generation. Its no-advice instruction and implemented output patterns operate later. Similarly, phrase-based scope rules are not a complete intent classifier, and ticker parsing is not a full security-master service.
 
-The advice example deliberately uses `ticker: AAPL`. In this source revision, an unqualified uppercase token such as the pronoun `I` can otherwise be captured as a ticker. Inspect the plan's `symbol` rather than assuming issuer extraction succeeded.
+The advice example deliberately uses `ticker: AAPL`. The parser can interpret an unqualified uppercase token such as the pronoun `I` as a ticker. Inspect the plan's `symbol` rather than assuming issuer extraction succeeded.
 
 [Implementation: input parsing and constrained plans](../scripts/financials-agent/src/financials_agent/planner.py)
 [Input exits and resolution](../scripts/financials-agent/src/financials_agent/financials_agent.py)
@@ -469,11 +463,11 @@ The advice example deliberately uses `ticker: AAPL`. In this source revision, an
 
 The generator is asked to use approved evidence, cite financial claims, disclose limits, and avoid unsupported forecasts or recommendations. Those instructions describe desired behavior. Deterministic checks define which parts the application actually enforces.
 
-![Financial Agent Input Governance](../images/financials-agent/financial-agent-output.png)
+[![Financial Agent Output Governance](../images/financials-agent/financial-agent-output.png)](../architecture.md#enabled-check-categories)
 
 Keep all three check categories enabled:
 
-| Setting | What the current implementation checks |
+| Setting | What the implementation checks |
 |---|---|
 | `POLICY_CHECKS_ENABLED=true` | Financial-domain rejection and constrained planning, plus implemented output patterns for investment advice and cross-domain leakage. |
 | `EVIDENCE_CHECKS_ENABLED=true` | Availability of requested financial evidence, duplicate/wrongly namespaced evidence IDs, recognized unknown `F#`/`M#` citations, presence of valid citations, and citation-to-Sources consistency. |
@@ -538,7 +532,7 @@ That final case is a boundary to understand, not a successful financial answer. 
 
 ### Where the advisory verifier fits
 
-The model reviewer can flag unsupported claims, contradictions, and other evidence problems. In the current code, its verdict is **advisory**: a rejection, malformed verdict, or unavailable reviewer does not independently veto a deterministic pass. The shared advisory behavior was introduced in Task 2; inspect `model_checked` and `model_approved` separately from `approved` when reviewing this expert's audit.
+The model reviewer can flag unsupported claims, contradictions, and other evidence problems. Its verdict is **advisory**: a rejection, malformed verdict, or unavailable reviewer does not independently veto a deterministic pass. Inspect `model_checked` and `model_approved` separately from `approved` when reviewing this expert's audit.
 
 A failed deterministic check triggers one correction using the same evidence and recorded reasons. A second failure produces `withheld_by_verifier`. There is no open-ended retry loop and no guarantee that rewriting repairs missing evidence.
 
@@ -550,7 +544,7 @@ Other limits follow from the implementation: `## Evidence limits` is requested i
 
 ## Completion checkpoint
 
-You have completed this task! Leave the shared services running in Terminals A (Finnhub MCP) and B (Financials Expert) when continuing the workshop.
+Leave Finnhub MCP and the Financial Expert running in Terminals A and B, alongside the News services and both database containers. The Orchestrator will call the two experts in Task 4.
 
 The financial-specific lessons are:
 

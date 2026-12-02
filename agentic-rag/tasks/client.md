@@ -4,7 +4,7 @@ A useful research answer needs more than fluent writing. We need to understand w
 
 In this final task, you use the command-line client to ask one technology-company research question. You then follow the response through its citations, execution metadata, and audit records. The goal is to connect the answer you see with the evidence and policy decisions behind it.
 
-The previous tasks assembled the lab's **Mixture of Experts (MoE)** solution. Here, MoE refers to separately governed agent applications that cooperate on a request. This task does not rebuild or explain their internal workflows. It focuses on the client experience and the **chain of custody** for one completed request: what was requested, what evidence was used, which checks applied, and what was returned.
+The client connects to the lab's **Mixture of Experts (MoE)**, a set of separately governed agents that cooperate on a request. Follow the **chain of custody** for a completed request from the original question through the evidence and checks to the returned answer.
 
 > **IMPORTANT:** This is a demonstration of inspectable AI governance. It is not an investment-advice application, an authenticated multi-user service, or a production compliance system. Connecting a news article with a stock quote does not establish that the article's subject caused the price.
 
@@ -12,7 +12,7 @@ The previous tasks assembled the lab's **Mixture of Experts (MoE)** solution. He
 
 | Step | Activity | Checkpoint |
 |---|---|---|
-| 1 | Open the client workspace in the existing development container. | The client files and Make target are present. |
+| 1 | Open the client directory on your laptop. | The client files and Make target are present. |
 | 2 | Start the client and submit the research question. | The interactive `You:` prompt is available. |
 | 3 | Read the answer, citations, and routing trace. | Supported observations are distinguishable from unsupported causal claims. |
 | 4 | Compare client output with existing process logs. | Transport success, elapsed time, and application outcomes are distinguishable. |
@@ -23,20 +23,14 @@ The previous tasks assembled the lab's **Mixture of Experts (MoE)** solution. He
 
 Complete Task 1's environment and model validation. Leave the services established in [Task 2](news-agent.md), [Task 3](financials-agent.md), and [Task 4](orchestrator-agent.md) running.
 
-The existing `lab` development container must remain running. The specialists use the pre-populated corpora on OpenSearch hosted by Instaclustr; no local OpenSearch or Dashboards service is required.
+Leave the OpenSearch and Dashboards containers from Task 1 running on your laptop. The specialists use the indexes you populated during the News and Financial Expert tasks.
 
 ## Step 1: enter the client workspace
 
-Open two additional **host terminals**. From the host directory containing the Compose file, enter the existing development container in each:
+Open two additional terminals on your laptop. In each terminal, start at the lab root, activate the Python 3.12 virtual environment from Task 1, and enter the component directory:
 
 ```bash
-podman compose exec lab bash
-```
-
-In **both container shells**, run:
-
-```bash
-cd /workspace/agentic-rag/5-client
+cd scripts/client
 pwd
 ```
 
@@ -45,7 +39,7 @@ pwd
 | **Client** | Run `make client` and enter the research question. |
 | **Inspection** | Read the records produced by that request without sending another question. |
 
-These are two shells in the same container. An export in one shell does not modify another shell or an already-running process.
+Use the Inspection terminal for the audit commands in Step 5. Leave the Client terminal open while inspecting a response.
 
 ## Step 2: start the client and submit the question
 
@@ -66,7 +60,7 @@ The supplied client has the following behavior:
 | Sends `user="instaclustr-labs"`. | This is a shared demo session label. It is not a login, authorization decision, or unique identity for each attendee. |
 | Waits for a non-streaming completion. | The answer appears after the request returns, rather than token by token. |
 
-The client URL is fixed in `client.py`; this implementation does not read a client endpoint setting from the environment. The supplied Compose file does not publish port `10000` to the host. Running inside `lab` makes `127.0.0.1:10000` refer to the container where the application is already listening.
+The fixed client URL in `client.py` points to the Orchestrator you started on this laptop in Task 4. The client connects over loopback with its built-in placeholder key. The running agents handle inference with the provider key from Task 1.
 
 In the **Client terminal**:
 
@@ -172,7 +166,7 @@ Use audit timing fields to investigate where time was spent. Parallel work overl
 
 The **Orchestrator reinforcement loop** discussed in this lab is runtime feedback within a bounded workflow. In this task, its observable evidence is recorded model attempts, completion decisions, verification results, and correction or fallback outcomes. It is not a training run, and the client does not update model weights. A successful request need not use a correction attempt.
 
-The observation surfaces used here are terminal output and local JSONL audit files. The hosted OpenSearch instance supplies retrieval evidence; this lab does not ship its local audit files there or configure a distributed-tracing backend. Moving the corpora to a hosted service does not make the request's audit history remotely available or durable.
+The specialists read retrieval evidence from OpenSearch. Their terminal output and the JSONL audit files on your laptop record what happened during a request.
 
 [Implementation: HTTP response metadata](../scripts/orchestrator-agent/src/host_agent/__main__.py)
 
@@ -186,9 +180,9 @@ By default, records are written relative to each service's working directory:
 
 | Record owner | Default path from the repository root |
 |---|---|
-| Request coordination | `4-orchestrator-agent/logs/orchestrator-audit.jsonl` |
-| News evidence | `2-news-agent/logs/news-agent-audit.jsonl` |
-| Financial evidence | `3-financials-agent/logs/financials-audit.jsonl` |
+| Request coordination | `scripts/orchestrator-agent/logs/orchestrator-audit.jsonl` |
+| News evidence | `scripts/news-agent/logs/news-agent-audit.jsonl` |
+| Financial evidence | `scripts/financials-agent/logs/financials-audit.jsonl` |
 
 The inspection script below loads each package's configured audit path in a separate Python process. This avoids mixing the packages' similarly named `src` modules. It reads the coordination record by the ID you provide, then follows its `specialist_audit_id` values to the evidence-owner records. It also runs the two available hash-chain verifiers. It does not submit another application request or modify an audit file.
 
@@ -197,8 +191,9 @@ A newly opened shell cannot recover exports made only in another shell. If a ser
 In the **Inspection terminal**:
 
 ```bash
-cd /workspace/agentic-rag/5-client
-read -r -p "Routing-trace audit_id (Enter to list recent records): " ORCH_AUDIT_ID
+# Run from scripts/client as in Step 1.
+printf 'Routing-trace audit_id (Enter to list recent records): '
+read -r ORCH_AUDIT_ID
 export ORCH_AUDIT_ID
 ```
 
@@ -212,12 +207,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-root = Path("/workspace/agentic-rag")
+root = Path.cwd().resolve().parents[1]  # Started in scripts/client
 packages = {
-    "orchestrator": ("4-orchestrator-agent", "src.host_agent.config",
+    "orchestrator": ("scripts/orchestrator-agent", "src.host_agent.config",
                      "src.host_agent.audit"),
-    "news": ("2-news-agent", "src.common.config", None),
-    "financial": ("3-financials-agent", "src.common.config",
+    "news": ("scripts/news-agent", "src.common.config", None),
+    "financial": ("scripts/financials-agent", "src.common.config",
                   "src.financials_agent.audit"),
 }
 # Only needed for service paths configured in a different shell.
@@ -341,7 +336,7 @@ If no routing trace was returned, pressing Enter at the ID prompt lists recent c
 
 `completed` can include evidence limitations. `synthesis_unavailable` can accompany released separate sections. Likewise, `synthesis.released` means non-empty synthesized text was obtained; it is not an independent guarantee that later checks and audit persistence allowed release to the client.
 
-Read the actual model identifiers in these records rather than inferring them from the client banner or the architecture diagram. The configured model provider can differ from the original demo while the application responsibilities remain the same.
+Read the `models` field to identify which models served this request.
 
 ### Trace one news citation and one market citation
 
@@ -370,7 +365,7 @@ Step 5 invokes the existing verifiers for the coordination and financial files. 
 
 The two chain formats differ: coordination uses `previous_hash` and `entry_hash`; financial records use `previous_record_hash` and `record_hash`. Their verifiers check that the stored record content and links agree with the computed hashes.
 
-A valid chain does not establish that the sources were accurate or that the model interpreted them correctly. These chains are not signed or externally anchored. They do not independently detect an entire file replaced with a recomputed chain or records removed from the end. A missing coordination file is treated by its standalone verifier as an empty valid chain, which is why Step 6 also checks file existence and an exact record match.
+A valid chain does not establish that the sources were accurate or that the model interpreted them correctly. These chains are not signed or externally anchored. They do not independently detect an entire file replaced with a recomputed chain or records removed from the end. A missing coordination file is treated by its standalone verifier as an empty valid chain, which is why Step 5 also checks file existence and an exact record match.
 
 Do not edit or re-hash an active audit file to make a failing check pass. Preserve the file and inspect the error, permissions, and available disk space.
 
@@ -396,15 +391,21 @@ Keep normal processes at `INFO`. The financial implementation's `DEBUG` boundary
 
 A content hash helps compare retained evidence with the recorded version. It cannot reconstruct a missing article, tool response, or generated answer. These data-minimized records are not a complete replay archive.
 
-The client itself keeps its transcript only in memory, but its shared `api-world-demo` label is also used for server-side context continuity. Restarting the client clears its local message list; it does not establish a new authenticated user or guarantee that the running service's cached context is cleared. This is a single-user demonstration, not a session-isolated deployment.
+The client itself keeps its transcript only in memory, but its shared `instaclustr-labs` label is also used for server-side context continuity. Restarting the client clears its local message list; it does not establish a new authenticated user or guarantee that the running service's cached context is cleared. This is a single-user demonstration, not a session-isolated deployment.
 
-Finally, the supplied Compose file mounts no persistent audit storage for `lab`. Container removal or replacement can lose these files. Preserve any records needed for your review before removing the environment. The logs are workshop-local evidence, not a durable compliance archive.
+The agent processes write their audits to the laptop filesystem. Preserve any records you need before deleting the checkout or its logs directories.
 
 ## Completion checkpoint
 
 You have completed this lab!
 
-While the client is waiting at `You:`, press **Ctrl+C** to close it without sending another question. This stops the client only; it does not stop the services or the Compose environment.
+At the `You:` prompt, enter `exit` to close the client. If you are finished with the lab, stop the Orchestrator, both specialists, and their two MCP servers with **Ctrl+C** in their own terminals. Then, from the lab root, you can stop the database containers and retain the indexed data:
+
+```bash
+podman compose -f scripts/introduction/docker-compose.yaml stop opensearch dashboards
+```
+
+Use `docker compose` in the same command if you started the containers with Docker. The local audit files remain under the component directories.
 
 The central lesson is that **an inspectable answer preserves its chain of custody**. The client displays the result. Citations identify the evidence references. Audit records explain the recorded work and checks. None of those alone guarantees correctness, but together they let you investigate the result rather than trust its fluency.
 

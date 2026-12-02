@@ -4,8 +4,8 @@
 #!/usr/bin/env python3
 """Validate Task 1 without starting agents or changing application source.
 
-Default: check Python/packages, source configuration, all three containers,
-OpenSearch k-NN read/write, and small paid model completions. Capture the actual
+Default: check Python/packages, source configuration and small model completions.
+Hosted model checks can incur charges. Capture the actual
 SDK parameters in isolated subprocesses before testing provider compatibility.
 Use --skip-models for an explicitly INCOMPLETE, infrastructure-only check.
 Use --inspect-model-requests to inspect loaded source paths and request fields
@@ -14,8 +14,8 @@ without infrastructure checks or paid calls. Inspection also returns INCOMPLETE.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib.metadata
+import importlib.util
 import json
 import os
 import platform
@@ -34,12 +34,10 @@ from typing import Any, Callable
 
 COMPONENTS = ("scripts/news-agent", "scripts/financials-agent", "scripts/orchestrator-agent")
 SCRIPT_DIR = Path(__file__).resolve().parent
-TRUE_VALUES = {"1", "true", "y", "yes", "on"}
 
-# This worker executes only configuration loading and model-call construction.
-# A capture-only SDK client stops before any network operation or model response.
+# During inspection a capture-only SDK client stops before any network operation.
 # Separate interpreters prevent the three projects' `src` packages from colliding.
-CAPTURE_WORKER = r'''
+MODEL_WORKER = r'''
 import asyncio, dataclasses, hashlib, importlib, json, logging, os, sys
 from pathlib import Path
 logging.disable(logging.CRITICAL)
@@ -47,18 +45,36 @@ sys.path.insert(0, os.getcwd())
 component = sys.argv[1]
 config_module = 'src.host_agent.config' if component == 'scripts/orchestrator-agent' else 'src.common.config'
 settings = importlib.import_module(config_module).load_settings()
+if len(sys.argv) > 2:
+    # Probe in the same component environment so credentials loaded from its
+    # optional dotenv file never have to leave the worker.
+    sys.path.insert(0, str(Path(sys.argv[2]).parent))
+    from validate_setup import model_probe, redact
+    options = json.load(sys.stdin)
+    role = options.pop('role')
+    try:
+        detail = model_probe(getattr(settings, role + '_url'), getattr(settings, role + '_api_key'),
+                             anthropic=settings.use_anthropic, **options)
+        print(json.dumps({'detail': detail}))
+    except Exception as exc:
+        print(json.dumps({'error': redact(f'{type(exc).__name__}: {exc}')}))
+    sys.exit(0)
 config = dataclasses.asdict(settings)
 for name in list(config):
     if 'key' in name or 'password' in name:
         value = str(config.pop(name))
         config[name + '_sha256'] = hashlib.sha256(value.encode()).hexdigest()
+        if name in ('orch_api_key', 'llm_api_key'):
+            config[name + '_configured'] = bool(value and value != 'not-needed' and '<' not in value and 'YOUR_' not in value.upper())
+# A local capture never authenticates. Preserve the source request shape
+# even when the selected hosted account has no credential.
+settings = dataclasses.replace(settings, orch_api_key='inspection-only', llm_api_key='inspection-only')
 
 class Captured(BaseException):
     def __init__(self, kwargs, source):
         self.kwargs = kwargs
         self.source = source
 class CaptureClient:
-    def __init__(self, **kwargs): self.chat = self; self.completions = self
     async def create(self, **kwargs):
         caller = sys._getframe(1)
         path = Path(caller.f_code.co_filename).resolve()
@@ -66,8 +82,15 @@ class CaptureClient:
                   'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
         raise Captured(kwargs, source)
     async def close(self): pass
-import openai
-openai.AsyncOpenAI = CaptureClient
+class CaptureMessages(CaptureClient):
+    def __init__(self, **kwargs): self.messages = self
+class CaptureChat(CaptureClient):
+    def __init__(self, **kwargs): self.chat = self; self.completions = self
+def unexpected_provider(**kwargs):
+    raise RuntimeError("Agent used a different SDK than its selected provider.")
+import anthropic, openai
+anthropic.AsyncAnthropic = CaptureMessages if settings.use_anthropic else unexpected_provider
+openai.AsyncOpenAI = unexpected_provider if settings.use_anthropic else CaptureChat
 calls = []
 async def capture(label, role, coroutine):
     try:
@@ -75,6 +98,7 @@ async def capture(label, role, coroutine):
     except Captured as result:
         params = dict(result.kwargs)
         params.pop('messages', None)
+        params.pop('system', None)
         calls.append({'label': label, 'role': role, 'params': params, 'source': result.source})
     else:
         raise RuntimeError('Expected an SDK call from ' + label)
@@ -117,10 +141,6 @@ class Result:
     detail: str
 
 
-def env_true(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in TRUE_VALUES
-
-
 def redact(value: object) -> str:
     text = str(value)
     for name, secret in os.environ.items():
@@ -133,23 +153,16 @@ def redact(value: object) -> str:
     return text[:1800]
 
 
-def validate_base_url(value: str) -> str:
+def validate_base_url(value: str, *, compatible: bool = False) -> str:
     parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise CheckError("External model base URLs must be complete HTTPS URLs.")
+    allow_http = compatible or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    if not parsed.hostname or not (parsed.scheme == "https" or (parsed.scheme == "http" and allow_http)):
+        raise CheckError("Use a complete HTTPS model URL, or HTTP for a compatible or loopback endpoint.")
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise CheckError("Keep credentials and query parameters out of model base URLs.")
-    if parsed.path.rstrip("/").endswith(("/chat/completions", "/responses")):
-        raise CheckError("Supply the API base URL, not the complete chat/completions or responses route.")
+    if parsed.path.rstrip("/").endswith(("/chat/completions", "/responses", "/messages")):
+        raise CheckError("Supply the API base URL without the completion route.")
     return value.rstrip("/")
-
-
-def provider_key(role: str) -> str:
-    name = "OPENAI_API_KEY" if env_true("USE_EXTERNAL_OPENAI") else f"EXTERNAL_{role.upper()}_API_KEY"
-    key = os.environ.get(name, "").strip()
-    if not key or "<" in key or "YOUR_" in key or key == "not-needed":
-        raise CheckError(f"Set a real {name} before running model checks; its value will not be printed.")
-    return key
 
 
 def json_request(url: str, *, method: str = "GET", payload: Any = None,
@@ -200,6 +213,29 @@ def dashboards_ready(data: Any) -> bool:
     return overall.get("level") == "available" or overall.get("state") == "green"
 
 
+def check_dependency_consistency() -> str:
+    """Check the current interpreter, including unseeded uv virtual environments."""
+    if importlib.util.find_spec("pip") is not None:
+        command = [sys.executable, "-m", "pip", "check"]
+        checker = "pip"
+    elif uv := shutil.which("uv"):
+        # uv is a standalone executable, not necessarily an installed Python module.
+        # Keep sys.executable as-is: resolving a venv symlink can select base Python.
+        command = [uv, "pip", "check", "--python", sys.executable]
+        checker = "uv"
+    else:
+        raise CheckError(
+            "No dependency checker is available in the active Python environment. "
+            "Install pip with python -m ensurepip --upgrade, then rerun the validator."
+        )
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    if completed.returncode:
+        # A nonzero exit is a genuine failed check, not a reason to switch tools.
+        detail = "\n".join(part.strip() for part in (completed.stdout, completed.stderr) if part.strip())
+        raise CheckError(f"{checker} dependency check failed: " + (detail or f"exit {completed.returncode}"))
+    return checker
+
+
 def check_dependencies(requirements: Path) -> str:
     from packaging.requirements import Requirement
     missing = []
@@ -218,28 +254,31 @@ def check_dependencies(requirements: Path) -> str:
             missing.append(f"{req.name} is missing")
     if missing:
         raise CheckError("; ".join(missing))
-    completed = subprocess.run([sys.executable, "-m", "pip", "check"], capture_output=True,
-                               text=True, timeout=60)
-    if completed.returncode:
-        raise CheckError(completed.stdout or completed.stderr)
+    checker = check_dependency_consistency()
     # Metadata alone does not prove that native extension imports work.
-    imports = "import torch,numpy,sentence_transformers,openai,opensearchpy,mcp,a2a; from asgiref.sync import async_to_sync"
+    imports = "import torch,numpy,sentence_transformers,openai,anthropic,opensearchpy,mcp,a2a; from asgiref.sync import async_to_sync"
     completed = subprocess.run([sys.executable, "-c", imports], capture_output=True,
                                text=True, timeout=180)
     if completed.returncode:
         raise CheckError("Dependency import failed: " + completed.stderr[-1400:])
-    return "Requested versions, pip dependency consistency, ML imports, and Flask async support passed."
+    return f"Requested versions, {checker} dependency consistency, ML imports, and Flask async support passed."
 
 
-def capture_component(repo: Path, component: str) -> dict[str, Any]:
-    completed = subprocess.run([sys.executable, "-c", CAPTURE_WORKER, component],
-                               cwd=repo / component, capture_output=True, text=True, timeout=45)
+def component_worker(repo: Path, component: str, probe: dict[str, Any] | None = None) -> dict[str, Any]:
+    command = [sys.executable, "-c", MODEL_WORKER, component]
+    if probe is not None:
+        command.append(str(Path(__file__).resolve()))
+    completed = subprocess.run(command, input=json.dumps(probe), cwd=repo / component,
+                               capture_output=True, text=True, timeout=(probe["timeout"] if probe else 0) + 45)
     if completed.returncode:
         raise CheckError("Source/configuration inspection failed: " + completed.stderr[-1400:])
     try:
-        return json.loads(completed.stdout)
+        result = json.loads(completed.stdout)
     except json.JSONDecodeError:
         raise CheckError("Source inspection did not return its expected JSON contract.") from None
+    if "error" in result:
+        raise CheckError(result["error"])
+    return result
 
 
 def check_vector_roundtrip(base: str) -> str:
@@ -284,11 +323,11 @@ def resolve_repo_dir(explicit: Path | None) -> Path:
 
 
 def validate_model_params(base: str, params: dict[str, Any]) -> None:
-    """Validate token-limit structure without provider-specific name restrictions.
-
-    Keep the base argument for compatibility with existing callers. The provider
-    decides whether the selected model supports the captured parameter name.
-    """
+    """Check the captured SDK request before it can be sent to a provider."""
+    extra_body = params.get("extra_body") or {}
+    for name in ("temperature", "top_p"):
+        if name in params or name in extra_body:
+            raise CheckError(f"Remove {name} from the inference request. All profiles use the model's sampling defaults.")
     fields = [name for name in ("max_tokens", "max_completion_tokens") if name in params]
     if len(fields) > 1:
         raise CheckError("The application supplied both token-limit fields; send only one.")
@@ -301,7 +340,7 @@ def validate_model_params(base: str, params: dict[str, Any]) -> None:
 def request_profile_detail(call: dict[str, Any]) -> str:
     """Show call-site provenance and allowlisted, non-credential parameters."""
     source = call.get("source", {})
-    safe_names = ("model", "max_tokens", "max_completion_tokens", "temperature", "top_p", "reasoning_effort")
+    safe_names = ("model", "max_tokens", "max_completion_tokens", "reasoning_effort")
     params = {name: call["params"][name] for name in safe_names if name in call["params"]}
     return (
         f"{source.get('path', '<unknown>')}:{source.get('line', '?')}; "
@@ -311,28 +350,34 @@ def request_profile_detail(call: dict[str, Any]) -> str:
 
 
 def model_probe(base: str, key: str, params: dict[str, Any], *, tokens: int,
-                full_limits: bool, timeout: float) -> str:
+                full_limits: bool, timeout: float, anthropic: bool = False) -> str:
     validate_model_params(base, params)
-    from openai import OpenAI
     body = dict(params)
-    # The only default alterations are harmless probe messages and a smaller cap.
-    # Do not silently rename max_tokens or remove unsupported sampling options.
+    # Preserve the source request's token field and cap the readiness probe.
     for field in ("max_tokens", "max_completion_tokens"):
         if field in body and not full_limits:
             body[field] = min(int(body[field]), tokens)
-    body["messages"] = [
-        {"role": "system", "content": "This is a connectivity check. Return a brief final answer without explanation."},
-        {"role": "user", "content": "Reply with the word READY."},
-    ]
-    with OpenAI(base_url=base, api_key=key, timeout=timeout, max_retries=0) as client:
-        response = client.chat.completions.create(**body)
-    choices = response.choices or []
-    if not choices:
-        raise CheckError("Provider returned no choices.")
-    content = choices[0].message.content
+    instruction = "This is a connectivity check. Return a brief final answer without explanation."
+    body["messages"] = [{"role": "user", "content": "Reply with the word READY."}]
+    if anthropic:
+        from anthropic import Anthropic
+        body["system"] = instruction
+        with Anthropic(base_url=base.rstrip("/").removesuffix("/v1"), api_key=key, timeout=timeout, max_retries=0) as client:
+            response = client.messages.create(**body)
+        content = "".join(block.text for block in response.content if block.type == "text")
+        exhausted = response.stop_reason == "max_tokens"
+    else:
+        from openai import OpenAI
+        body["messages"].insert(0, {"role": "system", "content": instruction})
+        with OpenAI(base_url=base, api_key=key or "not-needed", timeout=timeout, max_retries=0) as client:
+            response = client.chat.completions.create(**body)
+        if not response.choices:
+            raise CheckError("Provider returned no choices.")
+        content = response.choices[0].message.content
+        exhausted = response.choices[0].finish_reason == "length"
     if not isinstance(content, str) or not content.strip():
         raise CheckError("Provider returned no final text. A reasoning model may need a larger --max-probe-tokens budget.")
-    if choices[0].finish_reason == "length":
+    if exhausted:
         raise CheckError("Probe hit its token ceiling; increase --max-probe-tokens and rerun before advancing.")
     return "Received nonempty final text using the source client's request parameters."
 
@@ -436,7 +481,7 @@ def main() -> int:
         validator.incomplete = True
         for component in COMPONENTS:
             try:
-                snap = capture_component(repo, component)
+                snap = component_worker(repo, component)
                 for call in snap["calls"]:
                     name = component + "/" + call["label"]
                     validator.record(name + " request", "INFO", request_profile_detail(call))
@@ -463,36 +508,30 @@ def main() -> int:
     validator.run("Dependencies", lambda: check_dependencies(SCRIPT_DIR / "requirements.txt"))
     missing = [part for part in COMPONENTS if not (repo / part / "Makefile").is_file()]
     validator.record("Repository", "FAIL" if missing else "PASS", "Missing components: " + ", ".join(missing) if missing else f"All three component Makefiles exist at {repo}.")
-    if not env_true("USE_EXTERNAL_AI"):
-        validator.record("External inference", "FAIL", "Set USE_EXTERNAL_AI=true. This task does not start local LLM servers.")
-    else:
-        validator.record("External inference", "PASS", "OpenAI mode." if env_true("USE_EXTERNAL_OPENAI") else "Third-party OpenAI-compatible mode.")
-
     snapshots: dict[str, Any] = {}
     if not missing:
         for component in COMPONENTS:
             try:
-                snap = capture_component(repo, component)
+                snap = component_worker(repo, component)
                 cfg = snap["config"]
                 for call in snap["calls"]:
                     validator.record(component + "/" + call["label"] + " request", "INFO", request_profile_detail(call))
+                    validate_model_params(cfg[call["role"] + "_url"], call["params"])
+                    if call["params"].get("model") != cfg[call["role"] + "_model"]:
+                        raise CheckError(f"{call['label']} request uses a different model than its configured role.")
                 if not all(cfg.get(name) is True for name in ("policy_checks_enabled", "evidence_checks_enabled", "release_checks_enabled")):
                     raise CheckError("Policy, evidence, and release checks must all remain enabled.")
                 for role in ("orch", "llm"):
-                    actual_url = validate_base_url(cfg[role + "_url"])
-                    expected_url = "https://api.openai.com/v1" if env_true("USE_EXTERNAL_OPENAI") else os.environ.get(f"EXTERNAL_{role.upper()}_URL", "")
-                    if actual_url != validate_base_url(expected_url):
-                        raise CheckError(f"{role} endpoint differs from the selected provider environment.")
+                    validate_base_url(cfg[role + "_url"], compatible=cfg["use_external_ai"])
                     if not cfg[role + "_model"]:
                         raise CheckError(f"{role} model name is empty.")
-                    # Ensure child .env files have not silently chosen a different key.
-                    if not args.skip_models:
-                        expected = hashlib.sha256(provider_key(role).encode()).hexdigest()
-                        if cfg[role + "_api_key_sha256"] != expected:
-                            raise CheckError(f"{role} API key differs from the selected provider environment.")
+                    if not args.skip_models and not cfg["use_external_ai"] and not cfg[role + "_api_key_configured"]:
+                        key_name = "ANTHROPIC_API_KEY" if cfg["use_anthropic"] else "OPENAI_API_KEY"
+                        raise CheckError(f"Set {key_name} for the selected inference provider.")
                 snapshots[component] = snap
+                provider = "Anthropic" if cfg["use_anthropic"] else "OpenAI" if cfg["use_openai"] else "OpenAI-compatible"
                 validator.record(component + " configuration", "PASS",
-                                 f"ORCH={cfg['orch_model']} at {cfg['orch_url']}; LLM={cfg['llm_model']} at {cfg['llm_url']}; all governance checks enabled.")
+                                 f"{provider}. ORCH={cfg['orch_model']} at {cfg['orch_url']}; LLM={cfg['llm_model']} at {cfg['llm_url']}; all governance checks enabled.")
             except Exception as exc:
                 validator.record(component + " configuration", "FAIL", exc)
 
@@ -508,8 +547,8 @@ def main() -> int:
     #     health = wait_json(base + "/_cluster/health", cluster_ready, seconds=args.wait_seconds)
     #     info = json_request(base)
     #     version = info.get("version", {}).get("number")
-    #     if version != "3.6.0":
-    #         raise CheckError(f"Expected OpenSearch 3.6.0, received {version!r}.")
+    #     if version != "3.9.0":
+    #         raise CheckError(f"Expected OpenSearch 3.9.0, received {version!r}.")
     #     return f"{base}; version {version}; cluster {health['status']}. Yellow is acceptable for a single-node lab."
     # os_ok = validator.run("OpenSearch", opensearch_check)
     # if os_ok:
@@ -518,9 +557,9 @@ def main() -> int:
     # def dashboard_check() -> str:
     #     data = wait_json(dashboard_base + "/api/status", dashboards_ready, seconds=args.wait_seconds)
     #     version = data.get("version", {}).get("number")
-    #     if version != "3.6.0":
-    #         raise CheckError(f"Expected Dashboards 3.6.0, received {version!r}.")
-    #     return "Dashboards 3.6.0 reports available/green, including its OpenSearch connection."
+    #     if version != "3.9.0":
+    #         raise CheckError(f"Expected Dashboards 3.9.0, received {version!r}.")
+    #     return "Dashboards 3.9.0 reports available/green, including its OpenSearch connection."
     # validator.run("OpenSearch Dashboards", dashboard_check)
     # if args.native:
     #     validator.record("User container", "SKIP", "Not applicable to native Python mode.")
@@ -535,7 +574,7 @@ def main() -> int:
 
     if args.skip_models:
         validator.incomplete = True
-        validator.record("External model calls", "SKIP", "Requested --skip-models. Inference has NOT been validated; exit code is 2 unless another check fails.")
+        validator.record("Model calls", "SKIP", "Requested --skip-models. Inference has not been validated; exit code is 2 unless another check fails.")
     else:
         validator.record("Model probe budget", "INFO", "Configured token ceilings will be sent (potentially high cost)." if args.full_model_limits else f"At most {args.max_probe_tokens} output/reasoning tokens per distinct request profile; paid calls, no retries.")
         profiles: dict[str, dict[str, Any]] = {}
@@ -544,17 +583,17 @@ def main() -> int:
             for call in snap["calls"]:
                 role, params = call["role"], call["params"]
                 try:
-                    key = provider_key(role)
-                    url = validate_base_url(cfg[role + "_url"])
-                    validate_model_params(url, params)
-                    identity = json.dumps([url, hashlib.sha256(key.encode()).hexdigest(), params], sort_keys=True)
-                    item = profiles.setdefault(identity, {"url": url, "key": key, "params": params, "labels": []})
+                    url = cfg[role + "_url"]
+                    identity = json.dumps([cfg["use_anthropic"], url, cfg[role + "_api_key_sha256"], params], sort_keys=True)
+                    item = profiles.setdefault(identity, {"component": component, "role": role, "params": params, "labels": []})
                     item["labels"].append(component + "/" + call["label"])
                 except Exception as exc:
                     validator.record(component + "/" + call["label"], "FAIL", exc)
         for item in profiles.values():
             name = "Model: " + ", ".join(item["labels"])
-            validator.run(name, lambda item=item: model_probe(item["url"], item["key"], item["params"], tokens=args.max_probe_tokens, full_limits=args.full_model_limits, timeout=args.model_timeout))
+            probe = dict(role=item["role"], params=item["params"], tokens=args.max_probe_tokens,
+                         full_limits=args.full_model_limits, timeout=args.model_timeout)
+            validator.run(name, lambda: component_worker(repo, item["component"], probe)["detail"])
         if not profiles:
             validator.record("Model request profiles", "FAIL", "No valid application request profiles were available to test.")
         elif not args.full_model_limits:

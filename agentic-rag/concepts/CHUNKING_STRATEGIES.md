@@ -8,11 +8,11 @@ Chunking determines which parts of an article can become independently retrievab
 
 This companion explains the workshop's existing implementation, then explores six approaches: fixed-size, semantic or boundary-aware, recursive, adaptive, context-enriched, and AI-driven dynamic chunking. **Only fixed-size splitting with metadata-enriched embedding input is implemented in the supplied ingestion pipeline.** The other approaches below are optional lab experiments, not configuration switches already supported by the expert.
 
-You do not need to run any of these experiments to complete Task 2. Its news corpus and document embeddings are already populated on OpenSearch hosted by Instaclustr. Do not recreate or overwrite the configured workshop index (the source default is `agenticrag-technews-vector-chunks`). The local boundary exercises below do not access OpenSearch; optional ingestion experiments require a separate environment and an OpenSearch instance under your control.
+Task 2 ingests the reduced news CSV into `agenticrag-technews-vector-chunks` by default. The boundary exercises below run locally without accessing OpenSearch. If you try the optional ingestion experiment, use a separate index to preserve the workshop baseline.
 
 ## 1. Start with the actual pipeline
 
-For the [native setup](../references/NATIVE_SETUP.md#native-only-ingestion-for-tasks-2-and-3), the News Expert's [`make ingest`](../scripts/news-agent/Makefile) target runs `python -m src.ingest`. It is not a step in the default hosted-corpus walkthrough. The ingestion module reads a CSV snapshot, normalizes its article records, splits article text, embeds those chunks with contextual metadata, and indexes the results. The splitter is a Python function, not an operation performed by OpenSearch.
+In [Task 2](../tasks/news-agent.md), the News Expert's [`make ingest`](../scripts/news-agent/Makefile) target runs `python -m src.ingest`. The ingestion module reads a CSV snapshot, normalizes its article records, splits article text, embeds those chunks with contextual metadata, and indexes the results. The splitter is a Python function, not an operation performed by OpenSearch.
 
 | Implementation point | Location | Current behavior |
 |---|---|---|
@@ -30,9 +30,9 @@ For the [native setup](../references/NATIVE_SETUP.md#native-only-ingestion-for-t
 The command-line defaults are:
 
 ```text
-chunk size       2048 characters
-chunk overlap     256 characters
-stride           1792 characters
+chunk size        512 characters
+chunk overlap     128 characters
+stride            384 characters
 batch size         16 chunks per embedding batch
 ```
 
@@ -41,14 +41,14 @@ The lower-level `ingest()` Python function has a batch default of `32`, but the 
 For a sufficiently long article, the windows are:
 
 ```text
-Chunk 0: [   0, 2048)
-Chunk 1: [1792, 3840)
-Chunk 2: [3584, 5632)
+Chunk 0: [  0,  512)
+Chunk 1: [384,  896)
+Chunk 2: [768, 1280)
 ```
 
 The end offset is excluded, as with Python string slices. Each new window starts `chunk_size - chunk_overlap` characters after the previous start. The final chunk can be shorter. Empty text yields no chunks. The code rejects a nonpositive size, negative overlap, or overlap greater than or equal to the chunk size.
 
-The 256-character overlap is 12.5% of a 2,048-character window. That is not a claim that all indexing costs increase by exactly 12.5%; duplicated material, final-window length, embedding metadata, and batching also affect work.
+The 128-character overlap is 25% of a 512-character window. That is not a claim that all indexing costs increase by exactly 25%; duplicated material, final-window length, embedding metadata, and batching also affect work.
 
 Offsets in this guide refer to the normalized article string after CSV parsing, not byte positions in the original CSV file. These are **Python string characters**, not UTF-8 bytes or model tokens. Do not compare a character limit directly with a model's token context limit. The title/date/source/tag prefix consumes additional embedding input beyond the chunk body.
 
@@ -58,7 +58,7 @@ The News Expert has three distinct text sizes to consider:
 
 | Text representation | Purpose | Relevant limit |
 |---|---|---|
-| Original article chunk | Stored evidence body in OpenSearch. | Default ingestion window: 2,048 characters. |
+| Original article chunk | Stored evidence body in OpenSearch. | Default ingestion window: 512 characters. |
 | Metadata plus chunk | Input used to create the indexed vector. | Longer than the body; subject to the embedding model's input handling. |
 | Retrieved evidence snippet | Text supplied to generation and verification. | `EVIDENCE_SNIPPET_MAX_CHARS=1200`, with shortening behavior and an ellipsis. |
 
@@ -84,7 +84,7 @@ Use the existing `_iter_chunks()` function rather than assuming that a similarly
 ```python
 from src.ingest import _iter_chunks
 
-chunks = list(_iter_chunks(article_text, chunk_size=2048, chunk_overlap=256))
+chunks = list(_iter_chunks(article_text, chunk_size=512, chunk_overlap=128))
 ```
 
 This is a direct use of the supplied implementation. To examine the effect of granularity, compare independently indexed variants such as `1024/128` and `2048/256`, where each pair means size/overlap in characters. Those are experiment inputs, not recommended universal settings.
@@ -123,7 +123,7 @@ Do not describe this strategy as automatically cheaper or better. Measure whethe
 
 ### Context-enriched: separate retrieval context from source evidence
 
-The current pipeline already combines fixed-size splitting with context enrichment. `_embedding_text()` creates a representation like:
+The pipeline combines fixed-size splitting with context enrichment. `_embedding_text()` creates a representation like:
 
 ```text
 Title: <article title>
@@ -134,7 +134,7 @@ Tags: <article tags>
 <original chunk text>
 ```
 
-The original chunk is still stored separately as `text`. This matters for both retrieval and governance: article context can help identify a passage, but it must not silently become an invented quotation or a rewritten source.
+The index stores the original chunk separately as `text`. This matters for both retrieval and governance: article context can help identify a passage, but it must not silently become an invented quotation or a rewritten source.
 
 The example's `evidence_records()` uses that exact repository helper. It produces `text` and `embedding_input` as separate fields for inspection. Its `start_char`, `end_char`, and `strategy` fields are **experimental metadata**; they are not fields the existing ingestion code automatically records.
 
@@ -164,10 +164,10 @@ This preserves the same separation of concerns used elsewhere in the expert: the
 
 The following example uses Python's standard library and the existing ingestion helpers. It does not install packages, download embedding weights, alter the running expert, or call OpenSearch. Its source article is fictional.
 
-In a development-container shell, change to the source directory:
+In your activated workshop environment, start at the lab root and change to the News Expert directory.
 
 ```bash
-cd /workspace/agentic-rag/2-news-agent
+cd scripts/news-agent
 ```
 
 Save the complete block below as `chunking_examples.py` in that directory. This is a **new scratch file**; do not replace `src/ingest.py`.
@@ -190,7 +190,7 @@ from src.ingest import _embedding_text, _iter_chunks
 Span = tuple[int, int]
 
 
-def fixed_spans(text: str, size: int = 2048, overlap: int = 256) -> list[Span]:
+def fixed_spans(text: str, size: int = 512, overlap: int = 128) -> list[Span]:
     """Use the repository's exact character splitter and recover its offsets."""
     chunks = list(_iter_chunks(text, size, overlap))
     step = size - overlap
@@ -230,12 +230,12 @@ def _pack(spans: list[Span], budget: int) -> list[Span]:
     return packed
 
 
-def boundary_spans(text: str, budget: int = 2048) -> list[Span]:
+def boundary_spans(text: str, budget: int = 512) -> list[Span]:
     """Pack sentence-like units without overlap, preserving exact source text."""
     return _pack(sentence_spans(text), budget)
 
 
-def recursive_spans(text: str, budget: int = 2048) -> list[Span]:
+def recursive_spans(text: str, budget: int = 512) -> list[Span]:
     """Prefer paragraph, line, sentence-marker, and word boundaries, then hard cuts."""
     if budget <= 0:
         raise ValueError("budget must be positive")
@@ -287,7 +287,7 @@ def adaptive_spans(
     return result
 
 
-def model_proposed_spans(text: str, response_json: str, budget: int = 2048) -> list[Span]:
+def model_proposed_spans(text: str, response_json: str, budget: int = 512) -> list[Span]:
     """Validate a model's numbered-unit boundaries; never accept rewritten evidence."""
     if budget <= 0:
         raise ValueError("budget must be positive")
@@ -316,7 +316,7 @@ def model_proposed_spans(text: str, response_json: str, budget: int = 2048) -> l
 async def ai_dynamic_spans(
     text: str,
     complete: Callable[[list[dict[str, str]]], Awaitable[str]],
-    budget: int = 2048,
+    budget: int = 512,
 ) -> tuple[list[Span], dict[str, str]]:
     """Make one caller-supplied model request, validate it, or use recursive fallback."""
     if budget <= 0:
@@ -468,14 +468,14 @@ For example, assign `spans = recursive_spans(text, 160)` first. Compare whether 
 
 ## 4. Experiment with actual ingestion only in a separate index
 
-The default hosted-corpus task needs no ingestion. This section is optional and requires an actual CSV file, sufficient disk/memory, and an OpenSearch instance under your control with permission to create additional indices. Run it in a separate native environment, not the default workshop container connected to Instaclustr. The commands below use the existing configured connection, so a different index name alone does not select a different cluster. Confirm your independent target before running any write operation; never use the shared hosted workshop corpus for these experiments. See [native setup](../references/NATIVE_SETUP.md) for the alternative environment. The supplied source archive does not include the dataset itself. From the News Expert directory in that separate environment, check your input files and the available CLI options:
+After Task 2 builds the workshop index, you can compare another chunking configuration in a separate index on your local OpenSearch instance. The commands use the News Expert's configured connection. Verify the target and available disk space before creating the experiment index. From `scripts/news-agent/`, check the CSV you supplied for Task 2 and inspect the ingestion options.
 
 ```bash
 find . -type f -name '*.csv'
 python -m src.ingest --help
 ```
 
-The archive's CLI defaults to `./ai_media_dataset_20250911-1000lines.csv`. That does not prove the file exists, that it was used to populate the hosted corpus, or that its filename expresses the corpus's latest publication date. The Makefile has no `ingest-recreate` target in this archive.
+The ingestion CLI defaults to `./ai_media_dataset_20250911-1000lines.csv`. Inspect the dates in the CSV to determine the snapshot's coverage. The Makefile has no `ingest-recreate` target in this lab.
 
 ### A guarded fixed-size experiment
 
@@ -529,7 +529,7 @@ This checks for an existing target before ingestion; it is a workshop safeguard,
 
 ### Why isolating the index matters
 
-Re-ingestion removes existing chunks with the same `dataset_id` before writing the replacement snapshot. That replacement is not an atomic index swap. `--recreate-index` would delete the entire target index, including other dataset IDs. Neither behavior belongs in the required preloaded-data walkthrough.
+Re-ingestion removes existing chunks with the same `dataset_id` before writing the replacement snapshot. That replacement is not an atomic index swap. `--recreate-index` would delete the entire target index, including other dataset IDs. Task 2 uses the normal ingest operation without the index-recreation flag.
 
 An article identity derives from its canonical URL when available, or dataset/record metadata otherwise. A chunk ID includes the dataset, article identity, and chunk index. Changing boundaries can therefore change the content at an existing chunk position without making that position a permanent historical identity. Content hashes, dataset versions, and experiment manifests matter when comparing runs.
 
