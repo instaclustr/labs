@@ -4,7 +4,7 @@ This workshop builds a technology-company research assistant with three responsi
 
 This is a **Mixture of Experts at the application level**: independently governed agents own different kinds of questions. The Orchestrator's **reinforcement loop** is a bounded sequence of planning, delegation, evaluation, and correction.
 
-In this task, you start OpenSearch and OpenSearch Dashboards with Compose, set up Python on your laptop, and validate your inference provider. Tasks 2 and 3 use the same Python environment to ingest the news CSV and quarterly filings into your local OpenSearch instance.
+In this task, you connect to OpenSearch, set up Python on your laptop, and validate your inference provider. Tasks 2 and 3 use the same Python environment to ingest the news CSV and quarterly filings into your chosen OpenSearch instance.
 
 ![Technology-company research agent architecture](../images/introduction/demo-architecture-simplistic-final.png)
 
@@ -22,15 +22,17 @@ Later, **MCP** connects each specialist to bounded tools and data. **A2A** conne
 
 ## Choose your lab environment
 
-Use a host terminal on Linux or macOS. On Windows, use a WSL2 Linux shell for Python, Make, and the commands below. Keep the checkout in that distribution and use a Compose engine whose published loopback ports are reachable from the same shell. [WSL installation](https://learn.microsoft.com/en-us/windows/wsl/install)
+Use a host terminal on Linux or macOS. On Windows, use a WSL2 Linux shell for Python, Make, and the commands below. Keep the checkout in that distribution. If running local containers, use a Compose engine whose published loopback ports are reachable from the same shell. [WSL installation](https://learn.microsoft.com/en-us/windows/wsl/install)
+
+**OpenSearch:** The default settings are for a local OpenSearch instance running in Podman or Docker, with HTTP on `127.0.0.1:9200` and no credentials. If you want to use an OpenSearch instance on [Instaclustr](https://www.instaclustr.com/), override `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, and `OPENSEARCH_PASSWORD` with your cluster's connection details. Set the host to the hostname without a scheme or port. Export these variables in each terminal that runs the lab, or set them in the optional lab-root `.env` file. Keep certificate verification enabled, and skip the local container setup when using Instaclustr.
 
 This walkthrough uses OpenAI or Anthropic for inference. For Qwen and Nemotron running on your own device, use the [native model setup](../references/NATIVE_SETUP.md). For a third-party endpoint, see [OpenAI-compatible providers](../references/OPENAI_COMPATIBLE.md).
 
 ### Before you begin
 
-Install Python 3.12 with `venv` and pip, Git, Make, curl, and [Podman with a Compose provider](https://podman-desktop.io/docs/compose/setting-up-compose). If you already use Docker with Compose, use `docker compose` for the Compose commands below and skip the Podman machine setup. Prepare a key for your inference provider, a Tavily key for live news, and a Finnhub key for market data. You will also need the workshop news CSV and converted quarterly filings. Tasks 2 and 3 give their expected locations.
+Install Python 3.12 with `venv` and pip, Git, Make, and curl. For local OpenSearch, install [Podman with a Compose provider](https://podman-desktop.io/docs/compose/setting-up-compose). If you already use Docker with Compose, use `docker compose` for the Compose commands below and skip the Podman machine setup. If using Instaclustr, no local container engine is required. Prepare a key for your inference provider, a Tavily key for live news, and a Finnhub key for market data. You will also need the workshop news CSV and converted quarterly filings. Tasks 2 and 3 give their expected locations.
 
-Check the tools in your host terminal:
+Check the tools in your host terminal (omit the Podman checks if using Instaclustr, or check the corresponding Docker commands if using Docker):
 
 ```bash
 podman --version
@@ -44,7 +46,7 @@ make --version
 
 ### Windows and macOS: start the Podman machine
 
-If your engine uses a Podman machine, inspect existing machines:
+If running local containers with a Podman machine, inspect existing machines:
 
 ```bash
 podman machine list
@@ -67,7 +69,7 @@ Open the checkout on your laptop. Run the commands in this task from the **lab r
 ls scripts/introduction/docker-compose.yaml support/requirements.txt
 ```
 
-**Expected:** both files are present. Compose uses the first file to run the database services. The second contains the dependencies for the Python programs you will run on your laptop.
+**Expected:** both files are present. For local OpenSearch, Compose uses the first file to run the database services. The second contains the dependencies for the Python programs you will run on your laptop.
 
 ## Step 2: choose your inference provider
 
@@ -96,7 +98,15 @@ Replace the placeholders with your own keys. Each Python process inherits the ex
 
 ## Step 3: start OpenSearch and Dashboards
 
-OpenSearch requires `vm.max_map_count` of at least `262144` in the Linux kernel running the containers. Check the current value with `podman machine ssh 'sysctl vm.max_map_count'` for a Podman machine or `sysctl vm.max_map_count` for a native Linux engine. If the value is lower, run the matching command below. [OpenSearch Docker installation](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)
+If using Instaclustr, skip the local container commands in this step. Verify that your configured cluster is reachable over HTTPS before continuing to Step 4. For example, with the connection variables exported in your terminal, the following command prompts for your OpenSearch password and checks cluster health:
+
+```bash
+curl -fsS --user "$OPENSEARCH_USER" "https://${OPENSEARCH_HOST}:${OPENSEARCH_PORT}/_cluster/health"
+```
+
+Confirm that you have permission to create and populate the lab indexes on the selected cluster before ingestion in Tasks 2 and 3.
+
+For local OpenSearch, follow the remaining instructions in this step. OpenSearch requires `vm.max_map_count` of at least `262144` in the Linux kernel running the containers. Check the current value with `podman machine ssh 'sysctl vm.max_map_count'` for a Podman machine or `sysctl vm.max_map_count` for a native Linux engine. If the value is lower, run the matching command below. [OpenSearch Docker installation](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)
 
 ```bash
 # Podman machine
@@ -139,7 +149,7 @@ podman compose -f scripts/introduction/docker-compose.yaml logs --tail 80 opense
 | Future Orchestrator API | `http://127.0.0.1:10000/v1/chat/completions`, after Task 4 starts it |
 | Inference | The HTTPS endpoint for your chosen provider |
 
-The Compose services bind their published ports to loopback. The agents connect to this OpenSearch endpoint with the lab defaults.
+The Compose services bind their published ports to loopback. These are the default database addresses; when using Instaclustr, the agents use your configured OpenSearch host and port instead.
 
 ## Step 4: prepare the Python workspace
 
@@ -169,7 +179,7 @@ Run the setup validator from the lab root with the virtual environment active:
 python support/validate_setup.py
 ```
 
-**Expected:** exit `0` and `READY FOR TASK 2`. The validator checks Python, dependencies, the agents' configuration, and governance settings. It captures the agents' request parameters and submits a short readiness prompt for each distinct model profile. Hosted probes can incur API charges. By default, each probe uses at most 512 output tokens and disables automatic network retries. Use the separate HTTP checks in Step 3 to verify OpenSearch and Dashboards.
+**Expected:** exit `0` and `READY FOR TASK 2`. The validator checks Python, dependencies, the agents' configuration, and governance settings. It captures the agents' request parameters and submits a short readiness prompt for each distinct model profile. Hosted probes can incur API charges. By default, each probe uses at most 512 output tokens and disables automatic network retries. Use the connection checks in Step 3 to verify your selected OpenSearch environment.
 
 An illustrative successful run ends with:
 
@@ -206,13 +216,13 @@ The first embedding check downloads the model and can take several minutes. Inge
 
 ## Pause or stop the lab
 
-Leave both containers running as you continue to Task 2. **After completing Task 5**, stop the foreground Python services with Ctrl+C in their own terminals. Run this command from the lab root to stop the containers and retain the indices:
+Keep the selected OpenSearch instance available as you continue to Task 2. **After completing Task 5**, stop the foreground Python services with Ctrl+C in their own terminals. If you are using local containers, run this command from the lab root to stop them and retain the indices:
 
 ```bash
 podman compose -f scripts/introduction/docker-compose.yaml stop opensearch dashboards
 ```
 
-For a later workshop session, restart the same containers:
+For a later local workshop session, restart the same containers:
 
 ```bash
 podman compose -f scripts/introduction/docker-compose.yaml start opensearch dashboards
@@ -222,6 +232,6 @@ Compose `down` removes the containers. The supplied file has no named data volum
 
 ## What you learned and what comes next
 
-Your Python environment runs on your laptop, OpenSearch listens on loopback, and your provider serves both model roles. Next, ingest the reduced news corpus in [Task 2: News Expert](news-agent.md), then the quarterly filings in [Task 3: Financial Expert](financials-agent.md). Each task verifies the indexed evidence before querying its expert.
+Your Python environment runs on your laptop, the selected OpenSearch instance is reachable, and your provider serves both model roles. Next, ingest the reduced news corpus in [Task 2: News Expert](news-agent.md), then the quarterly filings in [Task 3: Financial Expert](financials-agent.md). Each task verifies the indexed evidence before querying its expert.
 
 Return to the [workshop task index](../README.md#tasks).

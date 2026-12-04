@@ -468,7 +468,7 @@ For example, assign `spans = recursive_spans(text, 160)` first. Compare whether 
 
 ## 4. Experiment with actual ingestion only in a separate index
 
-After Task 2 builds the workshop index, you can compare another chunking configuration in a separate index on your local OpenSearch instance. The commands use the News Expert's configured connection. Verify the target and available disk space before creating the experiment index. From `scripts/news-agent/`, check the CSV you supplied for Task 2 and inspect the ingestion options.
+After Task 2 builds the workshop index, you can compare another chunking configuration in a separate index on your configured OpenSearch instance. The commands use the News Expert's configured connection. Verify the target and available disk space before creating the experiment index. From `scripts/news-agent/`, check the CSV you supplied for Task 2 and inspect the ingestion options.
 
 ```bash
 find . -type f -name '*.csv'

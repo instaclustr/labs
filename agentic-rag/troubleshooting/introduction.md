@@ -2,7 +2,7 @@
 
 ### Troubleshoot the failed check
 
-Run Compose commands from the lab root with `-f scripts/introduction/docker-compose.yaml`. Each application terminal should use the Python environment you prepared in Task 1.
+For local OpenSearch, run Compose commands from the lab root with `-f scripts/introduction/docker-compose.yaml`. For Instaclustr, check the connection settings and HTTPS probe in [Task 1](../tasks/introduction.md#choose-your-lab-environment). Each application terminal should use the Python environment you prepared in Task 1.
 
 | Symptom | Likely issue and action |
 |---|---|
@@ -11,8 +11,8 @@ Run Compose commands from the lab root with `-f scripts/introduction/docker-comp
 | A database container exits with code 137 or repeatedly restarts | Inspect `podman compose -f scripts/introduction/docker-compose.yaml logs opensearch dashboards` and the memory allocated to the container runtime. |
 | Port already allocated or container name already in use | Inspect `podman ps -a`. Identify which stack owns `opensearch-single` or the process using ports 9200, 9600 or 5601 before stopping anything. |
 | Connection refused on 9200 or 5601 | Check `podman compose -f scripts/introduction/docker-compose.yaml ps`. Wait for both services to report healthy, then retry the laptop probes in Task 1. |
-| The expert tries to reach a hosted cluster, reports a TLS error or returns HTTP 401/403 on the laptop path | Remove stale `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD` and `OPENSEARCH_SSL` overrides from your shell and active dotenv file. The local Compose node uses unauthenticated HTTP on loopback. For managed credentials and verified TLS, see [INSTA.md](../INSTA.md). |
-| Index missing or empty after starting Compose | Place the reduced input files in the locations specified by [Task 2](../tasks/news-agent.md) and [Task 3](../tasks/financials-agent.md). Run each expert's ingest step and check its indexed chunk count. |
+| OpenSearch points to the wrong cluster, reports a TLS error or returns HTTP 401/403 | For local Compose, remove stale connection overrides from your shell and active dotenv file; the default node uses unauthenticated HTTP on loopback. For Instaclustr, verify `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, and `OPENSEARCH_PASSWORD`, and keep TLS verification enabled. See [Task 1](../tasks/introduction.md#choose-your-lab-environment) for direct execution or [INSTA.md](../INSTA.md) for managed execution. |
+| Index missing or empty on the selected OpenSearch instance | Place the reduced input files in the locations specified by [Task 2](../tasks/news-agent.md) and [Task 3](../tasks/financials-agent.md). Run each expert's ingest step and check its indexed chunk count. |
 | Provider HTTP 401/403 | Check that the Python process inherited your chosen inference key and that its account has access to the model reported by the validator. Keep the key private. |
 | Provider HTTP 404 | Check the reported provider and model against your account’s available models. For third-party endpoints, see the [compatible-provider guide](../references/OPENAI_COMPATIBLE.md). |
 | Provider HTTP 429 | Inspect quota, billing status, or rate limits before retrying. |

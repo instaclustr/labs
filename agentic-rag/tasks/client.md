@@ -23,7 +23,7 @@ The client connects to the lab's **Mixture of Experts (MoE)**, a set of separate
 
 Complete Task 1's environment and model validation. Leave the services established in [Task 2](news-agent.md), [Task 3](financials-agent.md), and [Task 4](orchestrator-agent.md) running.
 
-Leave the OpenSearch and Dashboards containers from Task 1 running on your laptop. The specialists use the indexes you populated during the News and Financial Expert tasks.
+Keep your selected OpenSearch instance available, leaving the local containers running if you started them in Task 1. The specialists use the indexes you populated during the News and Financial Expert tasks.
 
 ## Step 1: enter the client workspace
 
@@ -399,13 +399,13 @@ The agent processes write their audits to the laptop filesystem. Preserve any re
 
 You have completed this lab!
 
-At the `You:` prompt, enter `exit` to close the client. If you are finished with the lab, stop the Orchestrator, both specialists, and their two MCP servers with **Ctrl+C** in their own terminals. Then, from the lab root, you can stop the database containers and retain the indexed data:
+At the `You:` prompt, enter `exit` to close the client. If you are finished with the lab, stop the Orchestrator, both specialists, and their two MCP servers with **Ctrl+C** in their own terminals. If you are using local OpenSearch, you can then stop the database containers from the lab root and retain the indexed data:
 
 ```bash
 podman compose -f scripts/introduction/docker-compose.yaml stop opensearch dashboards
 ```
 
-Use `docker compose` in the same command if you started the containers with Docker. The local audit files remain under the component directories.
+Use `docker compose` in the same command if you started the containers with Docker. If using Instaclustr, skip the container command and leave the hosted cluster running. The local audit files remain under the component directories.
 
 The central lesson is that **an inspectable answer preserves its chain of custody**. The client displays the result. Citations identify the evidence references. Audit records explain the recorded work and checks. None of those alone guarantees correctness, but together they let you investigate the result rather than trust its fluency.
 

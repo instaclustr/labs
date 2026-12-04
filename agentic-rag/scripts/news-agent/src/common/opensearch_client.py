@@ -30,7 +30,7 @@ def create_client(settings: Settings) -> Any:
     # instaclustr or security enabled
     if http_auth:
         ssl = True
-        ssl_cert = bool(settings.opensearch_ssl)
+        ssl_cert = not settings.opensearch_disable_ssl_certs
 
     # LOGGER.info(
     #     "Connecting to OpenSearch at %s:%s",

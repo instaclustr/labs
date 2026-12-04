@@ -15,7 +15,7 @@ config:
   OPENSEARCH_PORT: {type: integer, default: "9200"}
   OPENSEARCH_USER: {}
   OPENSEARCH_PASSWORD: {secret: true, description: "Password returned by provisioning; set manually only in attach mode."}
-  OPENSEARCH_SSL: {type: boolean, default: "true", enum: ["true"], description: "Managed path requires verified HTTPS; source uses this value for certificate verification."}
+  OPENSEARCH_DISABLE_SSL_CERTS: {type: boolean, default: "false", description: "Disable certificate and hostname verification in the Python OpenSearch clients; does not change the CLI TLS checks."}
   # No defaults here: insta new suffixes OPENSEARCH_*INDEX defaults. The Python
   # loaders and operation fallbacks retain the existing corpus names.
   OPENSEARCH_NEWS_INDEX: {description: "Default in Python: agenticrag-technews-vector-chunks."}

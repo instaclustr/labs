@@ -33,7 +33,8 @@ owned by the stack. Explicit attach mode retains the existing cluster.
 Managed execution runs the editable checkout in the CLI's Python environment.
 The laptop workshop runs Python from the checkout and uses the
 [default Compose file](../scripts/introduction/docker-compose.yaml) for local
-OpenSearch and Dashboards throughout all five tasks. Both paths require ingestion of the news and
+OpenSearch and Dashboards throughout all five tasks, or connects directly to
+Instaclustr using the [Task 1 connection overrides](../tasks/introduction.md#choose-your-lab-environment). Both paths require ingestion of the news and
 filings datasets. To change inference for the laptop workshop, see
 [on-device Qwen and Nemotron](NATIVE_SETUP.md) or
 [OpenAI-compatible providers](OPENAI_COMPATIBLE.md).
@@ -53,7 +54,7 @@ loader selects its local file before the lab-root fallback.
 |---|---|
 | `INSTACLUSTR_PROVISION_USERNAME`, `INSTACLUSTR_PROVISION_API_KEY` | Shell-only management credentials for provisioning and teardown; different from the application connection. |
 | `opensearch.mode` | `provision` by default; use `attach` explicitly for an existing cluster. |
-| `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER` | Provider-supplied application connection after provisioning; manually configured for attach mode. The host is a hostname without scheme or port. |
+| `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER` | Provider-supplied application connection after provisioning; manually configured for attach mode or direct execution against Instaclustr. The host is a hostname without scheme or port. |
 | `OPENSEARCH_PASSWORD` | The password environment variable for both managed and direct execution. Managed provisioning supplies the provider's password; attach and direct execution use the configured value. |
 | `OPENSEARCH_NEWS_INDEX` | News corpus; source default `agenticrag-technews-vector-chunks`. |
 | `OPENSEARCH_FINANCIALS_INDEX` | Filing corpus; source default `agenticrag-finfile-vector-chunks`. |
@@ -82,7 +83,7 @@ user/password values can mask generated credentials. Leave explicit connection
 overrides unset when provisioning; follow [INSTA.md](../INSTA.md). Do not add a
 second password environment variable to work around stale settings.
 
-With both OpenSearch credentials set, the experts connect over HTTPS and use `OPENSEARCH_SSL` for certificate verification.
+With both OpenSearch credentials set, the experts connect over HTTPS. Certificate and hostname verification are enabled by default (`OPENSEARCH_DISABLE_SSL_CERTS=false`). Setting `OPENSEARCH_DISABLE_SSL_CERTS=true` disables both checks without switching to HTTP. Use this override only in isolated development environments; the CLI performs its own verified HTTPS checks.
 The default laptop Compose deployment uses HTTP on loopback. The experts use that connection without database credentials. [News connection](../scripts/news-agent/src/common/opensearch_client.py) · [Financial connection](../scripts/financials-agent/src/common/opensearch_client.py)
 
 ## Services and transport probes

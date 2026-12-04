@@ -22,7 +22,7 @@ class Settings:
     opensearch_port: int = 9200
     opensearch_user: str = ""
     opensearch_password: str = ""
-    opensearch_ssl: bool = False
+    opensearch_disable_ssl_certs: bool = False
     opensearch_index: str = "agenticrag-finfile-vector-chunks"
 
     # Embeddings and retrieval
@@ -176,7 +176,7 @@ def load_settings(env_file: str | None = None) -> Settings:
         opensearch_port=_get_int("OPENSEARCH_PORT", Settings.opensearch_port),
         opensearch_user=_get_str("OPENSEARCH_USER", Settings.opensearch_user),
         opensearch_password=_get_str("OPENSEARCH_PASSWORD", Settings.opensearch_password),
-        opensearch_ssl=_get_bool("OPENSEARCH_SSL", Settings.opensearch_ssl),
+        opensearch_disable_ssl_certs=_get_bool("OPENSEARCH_DISABLE_SSL_CERTS", Settings.opensearch_disable_ssl_certs),
         opensearch_index=_get_str("OPENSEARCH_FINANCIALS_INDEX", _get_str("OPENSEARCH_INDEX", Settings.opensearch_index)),
         embedding_model=_get_str("EMBEDDING_MODEL", Settings.embedding_model),
         rag_top_k=max(1, _get_int("RAG_TOP_K", Settings.rag_top_k)),

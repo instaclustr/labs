@@ -28,7 +28,7 @@ Git repository inside an existing project.
 Use [INSTA.md](INSTA.md) for the managed Python path, or follow the human
 [introduction](tasks/introduction.md). Select one runtime before starting
 services. Both paths run the Python components from the editable checkout.
-The laptop workshop keeps the local OpenSearch and Dashboards containers running across all five tasks.
+The laptop workshop uses local OpenSearch and Dashboards by default, keeping their containers running across all five tasks, or connects to an Instaclustr cluster as described in [Task 1](tasks/introduction.md#choose-your-lab-environment).
 
 Install the checker dependencies into the selected environment and run the
 offline integration checks from the lab root:

@@ -20,7 +20,7 @@ class Settings:
     opensearch_port: int = 9200
     opensearch_user: str = ""
     opensearch_password: str = ""
-    opensearch_ssl: bool = False
+    opensearch_disable_ssl_certs: bool = False
     opensearch_index: str = "agenticrag-technews-vector-chunks"
 
     # Embeddings and retrieval
@@ -159,9 +159,10 @@ def load_settings(env_file: str | None = None) -> Settings:
         _orch_api_key = _get_str("ANTHROPIC_API_KEY", "")
         _orch_model = _get_str("ORCH_MODEL", _get_str("ANTHROPIC_MODEL", "claude-haiku-5-5"))
     elif _use_external_ai:
-        _orch_url = _get_str("ORCH_URL", "http://127.0.0.1:8002/v1")
-        _orch_api_key = _get_str("EXTERNAL_ORCH_API_KEY", "not-needed")
-        _orch_model = _get_str("EXTERNAL_ORCH_MODEL", _get_str("ORCH_MODEL", ""))
+        _orch_url = _get_str("ORCH_URL", _get_str("EXTERNAL_ORCH_URL", Settings.orch_url))
+        _orch_api_key = _get_str("ORCH_API_KEY", _get_str("EXTERNAL_ORCH_API_KEY", Settings.orch_api_key))
+        _orch_model = _get_str("ORCH_MODEL", _get_str("EXTERNAL_ORCH_MODEL", Settings.orch_model))
+        _orch_max_tokens = _get_int("ORCH_MAX_TOKENS", _get_int("EXTERNAL_ORCH_MAX_TOKENS", 4096))
 
     # LLM
     _llm_url = _get_str("LLM_URL", "https://api.openai.com/v1")
@@ -173,16 +174,17 @@ def load_settings(env_file: str | None = None) -> Settings:
         _llm_api_key = _get_str("ANTHROPIC_API_KEY", "")
         _llm_model = _get_str("LLM_MODEL", _get_str("ANTHROPIC_MODEL", "claude-haiku-5-5"))
     elif _use_external_ai:
-        _llm_url = _get_str("LLM_URL", "http://127.0.0.1:8001/v1")
-        _orch_api_key = _get_str("EXTERNAL_LLM_API_KEY", "not-needed")
-        _llm_model = _get_str("EXTERNAL_LLM_MODEL", _get_str("LLM_MODEL", ""))
+        _llm_url = _get_str("LLM_URL", _get_str("EXTERNAL_LLM_URL", Settings.llm_url))
+        _llm_api_key = _get_str("LLM_API_KEY", _get_str("EXTERNAL_LLM_API_KEY", Settings.llm_api_key))
+        _llm_model = _get_str("LLM_MODEL", _get_str("EXTERNAL_LLM_MODEL", Settings.llm_model))
+        _llm_max_tokens = _get_int("LLM_MAX_TOKENS", _get_int("EXTERNAL_LLM_MAX_TOKENS", 4096))
 
     return Settings(
         opensearch_host=_get_str("OPENSEARCH_HOST", Settings.opensearch_host),
         opensearch_port=_get_int("OPENSEARCH_PORT", Settings.opensearch_port),
         opensearch_user=_get_str("OPENSEARCH_USER", Settings.opensearch_user),
         opensearch_password=_get_str("OPENSEARCH_PASSWORD", Settings.opensearch_password),
-        opensearch_ssl=_get_bool("OPENSEARCH_SSL", Settings.opensearch_ssl),
+        opensearch_disable_ssl_certs=_get_bool("OPENSEARCH_DISABLE_SSL_CERTS", Settings.opensearch_disable_ssl_certs),
         opensearch_index=_get_str("OPENSEARCH_NEWS_INDEX", _get_str("OPENSEARCH_INDEX", Settings.opensearch_index)),
         embedding_model=_get_str("EMBEDDING_MODEL", Settings.embedding_model),
         rag_top_k=_get_int("RAG_TOP_K", Settings.rag_top_k),

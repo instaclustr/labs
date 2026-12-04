@@ -33,7 +33,7 @@ These tasks are cumulative and build on top of one another leading up to the fin
 
 | Task | Description | Hands-on Lab |
 | --- | --- | --- |
-| **1. Introduction to our Agentic Researcher** | Start OpenSearch and Dashboards with Compose, prepare Python on your laptop, and validate OpenAI or Anthropic inference. | [Start](tasks/introduction.md) |
+| **1. Introduction to our Agentic Researcher** | Choose local or Instaclustr OpenSearch, prepare Python on your laptop, and validate OpenAI or Anthropic inference. | [Start](tasks/introduction.md) |
 | **2. News Expert** | Ingest the news CSV and build a governed specialist that combines historical OpenSearch RAG with current reporting from Tavily MCP. | [Start](tasks/news-agent.md) |
 | **3. Financial Expert** | Ingest the converted SEC filings and build a governed specialist that combines exact-ticker retrieval with market data from Finnhub MCP. | [Start](tasks/financials-agent.md) |
 | **4. Orchestrator Expert** | Route one-company requests to the specialists over A2A, evaluate completion, and synthesize evidence without crossing authority boundaries. | [Start](tasks/orchestrator-agent.md) |

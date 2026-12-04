@@ -290,7 +290,7 @@ Configure managed runs through `insta` stack settings or the invoking shell; the
 
 | Concern | Configuration to inspect |
 |---|---|
-| Corpus | `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD`, `OPENSEARCH_SSL`, `OPENSEARCH_NEWS_INDEX`, `OPENSEARCH_FINANCIALS_INDEX`, `EMBEDDING_MODEL`, `RAG_*` |
+| Corpus | `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD`, `OPENSEARCH_DISABLE_SSL_CERTS`, `OPENSEARCH_NEWS_INDEX`, `OPENSEARCH_FINANCIALS_INDEX`, `EMBEDDING_MODEL`, `RAG_*` |
 | Provider | `USE_EXTERNAL_OPENAI`, `USE_EXTERNAL_ANTHROPIC`, `USE_EXTERNAL_AI`. Hosted credentials come from `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. |
 | Planning/review model | `ORCH_URL`, `ORCH_MODEL`, `ORCH_MAX_TOKENS`, `ORCH_REQUEST_TIMEOUT`. Compatible endpoints can set `ORCH_API_KEY`. |
 | Answer model | `LLM_URL`, `LLM_MODEL`, `LLM_REQUEST_TIMEOUT`. Hosted profiles read `EXTERNAL_LLM_MAX_TOKENS`. Compatible endpoints also accept `LLM_MAX_TOKENS` and `LLM_API_KEY`. |
@@ -301,7 +301,7 @@ Configure managed runs through `insta` stack settings or the invoking shell; the
 
 The singular `FINANCIAL_AGENT_URL` in the host and plural `FINANCIALS_AGENT_URL` in the specialist are different existing keys. Model base URLs include `/v1`; MCP URLs include `/mcp`; specialist connection URLs identify the A2A service. Each agent resolves its provider and both model roles in its own configuration loader.
 
-The laptop workshop runs Python from the checkout and keeps OpenSearch and Dashboards running from Task 1 through Task 5 with the [Compose definition](scripts/introduction/docker-compose.yaml). Each specialist ingests its own reduced dataset before querying its index. The managed `insta up` path provisions or attaches OpenSearch and starts the five Python services. Run the managed ingest operations to populate the two indexes. See the [laptop introduction](tasks/introduction.md) or the [managed workflow](INSTA.md) for the commands.
+The laptop workshop runs Python from the checkout and uses local OpenSearch and Dashboards by default with the [Compose definition](scripts/introduction/docker-compose.yaml), keeping the containers running from Task 1 through Task 5. It can also connect directly to an Instaclustr cluster using the [Task 1 connection overrides](tasks/introduction.md#choose-your-lab-environment). Each specialist ingests its own reduced dataset before querying its index. The managed `insta up` path provisions or attaches OpenSearch and starts the five Python services. Run the managed ingest operations to populate the two indexes. See the [laptop introduction](tasks/introduction.md) or the [managed workflow](INSTA.md) for the commands.
 
 Loopback defaults only work when callers share the required network namespace. A separate OpenSearch container needs an address reachable from the agent process. Bind addresses such as `0.0.0.0` and advertised A2A URLs serve different purposes; clients need a reachable advertised URL.
 

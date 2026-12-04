@@ -5,9 +5,9 @@
 | Symptom | Check and next action |
 |---|---|
 | Financial module cannot be found | Re-enter the expert directory in Step 1. Run Make targets from the directory containing its `Makefile`, not the repository root. |
-| Local OpenSearch cannot connect | Check the OpenSearch container status and probe `http://127.0.0.1:9200` from the laptop. Compare that address with the expert’s effective connection settings. [Task 1 setup](../tasks/introduction.md#step-3-start-opensearch-and-dashboards) |
+| Cannot connect to OpenSearch | Compare the expert’s effective connection settings with your selected endpoint. For local OpenSearch, check container status and probe `http://127.0.0.1:9200`. For Instaclustr, use the HTTPS cluster health probe in [Task 1 setup](../tasks/introduction.md#step-3-start-opensearch-and-dashboards). |
 | Filing index is missing or empty | Check that `quarterly_filings/` contains Markdown filings with an identifiable ticker for each document. Run `make ingest` from `scripts/financials-agent/` and confirm it reports indexed chunks in the expected local index. [Ingestion and corpus inspection](../tasks/financials-agent.md#step-2-ingest-and-inspect-the-sec-filings) |
-| OpenSearch returns HTTP 401/403 or a TLS error | The default local service uses HTTP without credentials. Check the laptop shell and the active `.env` for managed-cluster connection overrides, including `OPENSEARCH_HOST`, `OPENSEARCH_USER`, and `OPENSEARCH_PASSWORD`. |
+| OpenSearch returns HTTP 401/403 or a TLS error | The default local service uses HTTP without credentials. For local OpenSearch, remove stale hosted-cluster overrides. For Instaclustr, verify `OPENSEARCH_HOST`, `OPENSEARCH_PORT`, `OPENSEARCH_USER`, and `OPENSEARCH_PASSWORD` in the laptop shell or active `.env` and keep certificate verification enabled. |
 | Wrong issuer, irrelevant passage, or missing period | Inspect stored `symbol`, path, text, and period metadata. The filter cannot repair incorrect ingestion labels or absent evidence. |
 | Embedding model load or vector-dimension error | Check cache access, memory, and embedding compatibility. Do not substitute a different embedding model or delete vectors. |
 | Finnhub MCP starts but quotes fail | Test the adapter, not only startup. Check the key in Terminal A, provider authorization/quota, and its error logs. |

@@ -45,7 +45,7 @@ The `ORCH` settings name the **planning and advisory-verification model inside t
 
 ## Before you begin
 
-Keep the OpenSearch and Dashboards containers from [Task 1](introduction.md) running on your laptop and leave the News services running in their own terminals. Obtain the reduced `quarterly_filings` dataset with its text-converted Markdown filings and any metadata sidecars. The workshop data is supplied separately from the code. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises.
+Keep the OpenSearch instance selected in [Task 1](introduction.md) available, leaving the local containers running if used, and leave the News services running in their own terminals. Obtain the reduced `quarterly_filings` dataset with its text-converted Markdown filings and any metadata sidecars. The workshop data is supplied separately from the code. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises.
 
 Finnhub receives the company/symbol and other arguments for the selected tools, rather than the entire financial question.
 
@@ -66,13 +66,13 @@ Use these names for the three new terminals:
 | **B** | Run the Financial Expert in the foreground. |
 | **C** | Inspect data, send questions, and examine governance and audits. |
 
-Use the same environment as Task 1 in these terminals so Terminal C reports the settings the services use. The Financial Expert in B uses your chosen `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for inference. The Finnhub MCP server in A uses its separate `FINNHUB_API_KEY` for live data.
+Use the same environment as Task 1 in these terminals, including any Instaclustr connection overrides, so Terminal C reports the settings the services use. The Financial Expert in B uses your chosen `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for inference. The Finnhub MCP server in A uses its separate `FINNHUB_API_KEY` for live data.
 
 ### Check addresses and effective settings
 
 | Component | Address on your laptop | Started by |
 |---|---|---|
-| OpenSearch | `http://127.0.0.1:9200` | Compose in Task 1. |
+| OpenSearch | `http://127.0.0.1:9200` (default) or your configured Instaclustr endpoint | Database selected in Task 1. |
 | Finnhub MCP | `http://127.0.0.1:8766/mcp` | Terminal A in Step 4. |
 | Financial Expert | `http://127.0.0.1:9002` | Terminal B in Step 5. |
 
@@ -103,7 +103,7 @@ for label, value in (
 PY
 ```
 
-**Expected:** OpenSearch points to `127.0.0.1:9200` and the default filing index is `agenticrag-finfile-vector-chunks`. `top_k` and candidates are both `3`; all three check categories are `True`; the audit path defaults to `./logs/financials-audit.jsonl`. The embedding default is `sentence-transformers/all-MiniLM-L6-v2`. Model identifiers should match the profile validated in Task 1.
+**Expected:** OpenSearch points to `127.0.0.1:9200` by default, or your configured Instaclustr host and port. The default filing index is `agenticrag-finfile-vector-chunks`. `top_k` and candidates are both `3`; all three check categories are `True`; the audit path defaults to `./logs/financials-audit.jsonl`. The embedding default is `sentence-transformers/all-MiniLM-L6-v2`. Model identifiers should match the profile validated in Task 1.
 
 The settings check displays key presence without printing the key.
 
@@ -544,7 +544,7 @@ Other limits follow from the implementation: `## Evidence limits` is requested i
 
 ## Completion checkpoint
 
-Leave Finnhub MCP and the Financial Expert running in Terminals A and B, alongside the News services and both database containers. The Orchestrator will call the two experts in Task 4.
+Leave Finnhub MCP and the Financial Expert running in Terminals A and B, alongside the News services, with your selected OpenSearch instance available. The Orchestrator will call the two experts in Task 4.
 
 The financial-specific lessons are:
 

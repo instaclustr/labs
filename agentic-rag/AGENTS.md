@@ -37,9 +37,11 @@ a lab integration problem.
 - The managed path runs the edited checkout in Python 3.12 with a provisioned
   Instaclustr OpenSearch cluster and a selected inference provider. The CLI
   reads `deploy-opensearch.json`. In the
-  [laptop workshop](tasks/introduction.md), Compose starts OpenSearch and
-  Dashboards in Task 1. Keep both running through Task 5 while Python runs
-  from the local checkout. For hosted inference, use the chosen provider's
+  [laptop workshop](tasks/introduction.md), Compose starts local OpenSearch and
+  Dashboards by default. Keep both running through Task 5 if used. Alternatively,
+  connect to an existing Instaclustr cluster using the four connection overrides
+  in [Task 1](tasks/introduction.md#choose-your-lab-environment). Python runs
+  from the local checkout in either case. For hosted inference, use the chosen provider's
   API key. An Anthropic-only key selects Anthropic. OpenAI is the default. See [local models](references/NATIVE_SETUP.md) or
   [OpenAI-compatible providers](references/OPENAI_COMPATIBLE.md) for alternatives.
 - Inspect the [OpenAI](scripts/introduction/.env.openai.example) or

@@ -57,7 +57,7 @@ The standard setup uses the same hosted model for both roles. The inference key 
 
 ## Before you begin
 
-Complete [Task 1](introduction.md) and its model validation first. Leave the OpenSearch and Dashboards containers from Task 1 running on your laptop. Obtain the reduced workshop news CSV, supplied separately from the lab code. You also need a [Tavily API key](https://www.tavily.com/) for live news search. Direct historical retrieval uses the local embedding model and OpenSearch.
+Complete [Task 1](introduction.md) and its model validation first. Keep your selected OpenSearch instance available, leaving the local containers running if you started them in Task 1. Obtain the reduced workshop news CSV, supplied separately from the lab code. You also need a [Tavily API key](https://www.tavily.com/) for live news search. Direct historical retrieval uses the local embedding model and OpenSearch.
 
 ## Step 1: enter the existing workspace
 
@@ -76,13 +76,13 @@ Use these terminal names throughout the task:
 | **B** | Run the News Expert in the foreground. |
 | **C** | Run checks, send questions, and inspect evidence and audits. |
 
-Use the same environment as Task 1 in these terminals so Terminal C reports the settings the services use. The News Expert in B uses your chosen `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for inference. The Tavily MCP server in A uses its separate `TAVILY_API_KEY` for live data.
+Use the same environment as Task 1 in these terminals, including any Instaclustr connection overrides, so Terminal C reports the settings the services use. The News Expert in B uses your chosen `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for inference. The Tavily MCP server in A uses its separate `TAVILY_API_KEY` for live data.
 
 ### Network addresses for this task
 
 | Component | Address on your laptop | Started by |
 |---|---|---|
-| OpenSearch | `http://127.0.0.1:9200` | Compose in Task 1. |
+| OpenSearch | `http://127.0.0.1:9200` (default) or your configured Instaclustr endpoint | Database selected in Task 1. |
 | Tavily MCP | `http://127.0.0.1:8765/mcp` | Terminal A in Step 4. |
 | News Expert | `http://127.0.0.1:9001` | Terminal B in Step 5. |
 
@@ -115,7 +115,7 @@ for label, value in (
 PY
 ```
 
-**Expected:** OpenSearch points to `127.0.0.1:9200` and the default news index is `agenticrag-technews-vector-chunks`. The models match Task 1's selected profile; all three check categories and model review are enabled; correction attempts are `1`; raw-query auditing is `False`. The default embedding model is `sentence-transformers/all-MiniLM-L6-v2`.
+**Expected:** OpenSearch points to `127.0.0.1:9200` by default, or your configured Instaclustr host and port. The default news index is `agenticrag-technews-vector-chunks`. The models match Task 1's selected profile; all three check categories and model review are enabled; correction attempts are `1`; raw-query auditing is `False`. The default embedding model is `sentence-transformers/all-MiniLM-L6-v2`.
 
 The settings check displays key presence without printing the key.
 
@@ -435,7 +435,7 @@ The application assigns `H1`, `H2`, and so on to historical items and `W1`, `W2`
 
 ## Completion checkpoint
 
-Leave Tavily MCP and the News Expert running in Terminals A and B. Keep the OpenSearch and Dashboards containers running as you move on to the filing dataset.
+Leave Tavily MCP and the News Expert running in Terminals A and B. Keep your selected OpenSearch instance available as you move on to the filing dataset.
 
 Keep these lessons with the implementation:
 

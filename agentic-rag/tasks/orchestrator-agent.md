@@ -65,7 +65,7 @@ The completion model does **not** receive expert response prose or retrieved pas
 
 Complete Task 1's environment and model validation. Leave the services established in [Task 2](news-agent.md) and [Task 3](financials-agent.md) running.
 
-Leave the OpenSearch and Dashboards containers from Task 1 running on your laptop. The specialists use the news and filing indexes you populated in Tasks 2 and 3.
+Keep your selected OpenSearch instance available, leaving the local containers running if you started them in Task 1. The specialists use the news and filing indexes you populated in Tasks 2 and 3.
 
 ## Step 1: enter the existing workspace
 
@@ -132,7 +132,7 @@ This command reports the effective endpoints and models without displaying your 
 | Orchestrator | `http://127.0.0.1:10000` | Local Python process started in Step 6. |
 | News A2A service | `http://127.0.0.1:9001` | Local Python process from Task 2. |
 | Financial A2A service | `http://127.0.0.1:9002` | Local Python process from Task 3. |
-| OpenSearch | `http://127.0.0.1:9200` | Compose service used by the two specialists. |
+| OpenSearch | `http://127.0.0.1:9200` (default) or your configured Instaclustr endpoint | Database used by the two specialists. |
 
 [Implementation: configuration loading](../scripts/orchestrator-agent/src/host_agent/config.py)
 
@@ -429,7 +429,7 @@ curl -sS -w '\nHTTP %{http_code}\n' http://127.0.0.1:10000/v1/chat/completions \
 
 ## Completion checkpoint
 
-Leave the **Orchestrator terminal**, both experts, their MCP servers, and the OpenSearch and Dashboards containers running for Task 5.
+Leave the **Orchestrator terminal**, both experts, and their MCP servers running for Task 5. Keep your selected OpenSearch instance available.
 
 The central MoE lesson is that:
 - **delegation must preserve authority and provenance**
