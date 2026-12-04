@@ -435,7 +435,8 @@
         "The selected interpreter and dependencies are usable.",
         "Required configuration is present without exposing credential values.",
         "The index names and shared cluster resources are identified before any live writes.",
-        "Run the separate scripts/validate_lab.py metadata check before configuring live services; it does not prove workspace readiness."
+        "Run the separate scripts/validate_lab.py metadata check before configuring live services; it does not prove workspace readiness.",
+        "Python uses authenticated HTTPS when OPENSEARCH_USER and OPENSEARCH_PASSWORD are both set; with both absent it uses unauthenticated HTTP. A partial pair is rejected. OPENSEARCH_DISABLE_SSL_CERTS defaults to false and affects only Python HTTPS certificate verification.",
       ]
     },
     {
@@ -472,7 +473,7 @@
             "src.ingest"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected target indexes are authorized for chunk writes and conditional deletion of legacy indexes without a chunk_id mapping."
           ],
           "effects": [
@@ -510,7 +511,7 @@
             "Does the womensweeklyfood.com.au Fish and Chips recipe contain sulfites?"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying."
           ],
@@ -551,7 +552,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The unchanged curated recipe sample and expected embedding model are used.",
@@ -659,7 +660,7 @@
             "src.ingest"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected target indexes are authorized for chunk writes and conditional deletion of legacy indexes without a chunk_id mapping.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
           ],
@@ -698,7 +699,7 @@
             "Does the womensweeklyfood.com.au Fish and Chips recipe contain sulfites?"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
@@ -736,7 +737,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The unchanged curated recipe sample and expected embedding model are used.",
@@ -807,7 +808,7 @@
             "src.ingest"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected target indexes are authorized for chunk writes and conditional deletion of legacy indexes without a chunk_id mapping."
           ],
           "effects": [
@@ -848,7 +849,7 @@
             "Does the womensweeklyfood.com.au Fish and Chips recipe contain sulfites?"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying."
           ],
@@ -890,7 +891,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The unchanged curated recipe sample and expected embedding model are used.",
@@ -964,7 +965,7 @@
             "src.ingest"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected target indexes are authorized for chunk writes and conditional deletion of legacy indexes without a chunk_id mapping.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
           ],
@@ -1007,7 +1008,7 @@
             "allergen=Sulfites"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
@@ -1048,7 +1049,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The unchanged curated recipe sample and expected embedding model are used.",
@@ -1121,7 +1122,7 @@
             "src.ingest"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected target indexes are authorized for chunk writes and conditional deletion of legacy indexes without a chunk_id mapping.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
           ],
@@ -1162,7 +1163,7 @@
             "Does the womensweeklyfood.com.au Fish and Chips recipe contain sulfites?"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed."
@@ -1207,7 +1208,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The selected LLM provider, model and credentials are configured; generation can incur service charges.",
             "This component has been ingested into the same indexes its environment selects for querying.",
             "The unchanged curated recipe sample and expected embedding model are used.",
@@ -1284,7 +1285,7 @@
             "src.monitor"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "The baseline-bm25-rag NER service is running with its spaCy model installed.",
             "Governance queries have written audit records to the selected audit index."
           ],
@@ -1349,7 +1350,7 @@
             "src.validate"
           ],
           "prerequisites": [
-            "Shared dependencies installed and the required OpenSearch settings configured.",
+            "Shared dependencies installed and OPENSEARCH_HOST configured; provide both OpenSearch credentials for HTTPS or neither for unauthenticated Python HTTP.",
             "Python assertions enabled; do not set PYTHONOPTIMIZE or use -O.",
             "The exact audit index and fixed retention-policy ID have been reviewed for this run.",
             "Applying a policy that deletes the entire audit index when its index age reaches the configured threshold is intended."

@@ -10,13 +10,16 @@ __pycache__/
 ## rag retrieval
 .lab-revision
 
-## agentic rag
+## agentic moe
 !.env.openai.example
 !.env.nebius.example
+# ai_media_dataset_20250911-1000lines.csv
+# **/quarterly_filings/
+**/logs/
 validation-report*.json
 
-### build
-agentic-rag/support/opensearch
+## build
+agentic-moe/support/opensearch
 opensearch-users.csv
 commands.txt
 

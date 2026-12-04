@@ -88,7 +88,7 @@ Use `python3.12` above for the default environment, or the executable for anothe
 | The load balancer URL, `https://load-balancer.<id>.cnodes.io:9200` | `OPENSEARCH_HOST=load-balancer.<id>.cnodes.io` (the host only: no `https://` and no port) |
 | Port 9200 | `OPENSEARCH_PORT=9200` |
 | **Default Credentials for Password Authentication**: the username and password | `OPENSEARCH_USER` and `OPENSEARCH_PASSWORD` |
-| The certificate (signed by Let's Encrypt, trusted by default) | `OPENSEARCH_SSL=true`. There is nothing to install. |
+| The certificate (signed by Let's Encrypt, trusted by default) | `OPENSEARCH_DISABLE_SSL_CERTS=false` (the default) keeps certificate verification enabled for the authenticated HTTPS connection. |
 
 Before the lab can connect, add your machine's public IP address to the cluster's firewall rules; the same page says so. The console removes the default password from its records five days after the cluster is provisioned, so save it, or change it and use the new one. Instaclustr recommends changing it anyway.
 
@@ -104,6 +104,15 @@ cp support/.env.example .env
 **Expected:** `.env` exists at the lab root, next to `README.md`. Every task finds it there through [`load_settings()`](../support/common/config.py), whichever `scripts/<task-id>/` directory you run from.
 
 If the required values are already supplied through your shell or an `insta` session, keep that configuration. A `.env` file is optional, and inherited values take precedence over values in a file. See [the managed workflow](../INSTA.md) for the CLI path.
+
+The Python client's protocol follows the credentials: both `OPENSEARCH_USER`
+and `OPENSEARCH_PASSWORD` select authenticated HTTPS; leaving both unset or
+empty selects HTTP without authentication for an existing endpoint such as
+`127.0.0.1:9200`. A partial pair fails the setup/task configuration check.
+`OPENSEARCH_DISABLE_SSL_CERTS=true` disables certificate and hostname checks
+on authenticated HTTPS; it does not switch the protocol or change other
+services' TLS settings. Keep the default `false` for verified HTTPS. This
+setting does not start or provision a local OpenSearch service.
 
 **If someone else uses the same cluster,** index names are global to the cluster, so two people running the lab would overwrite each other's data. (Ingest also deletes and re-creates an existing index of the same name when it has the older one-document-per-recipe layout, so use a suffix rather than sharing names with someone else's data. A query never deletes an index.) Give your indexes a suffix by adding these lines to `.env` (replace `yourname`):
 

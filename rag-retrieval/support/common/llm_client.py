@@ -83,7 +83,6 @@ def _generate_openai(
     settings: Settings,
     system: Optional[str],
     max_tokens: Optional[int],
-    temperature: Optional[float],
 ) -> str:
     if not settings.openai_api_key:
         raise RuntimeError("OPENAI_API_KEY is not set. Add it to your .env.")

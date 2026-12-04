@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "lab_id": "agentic-moe",
+  "entrypoints": {
+    "overview": "README.md",
+    "instructions": "AGENTS.md",
+    "cli": "INSTA.md",
+    "adaptation": "USING_THE_TEMPLATE.md",
+    "manifest": "insta.yaml"
+  },
+  "tasks": [
+    {
+      "id": "introduction",
+      "number": 1,
+      "title": "Introduction and configuration",
+      "guide": "tasks/introduction.md",
+      "source": "scripts/introduction",
+      "reference": "references/introduction.md",
+      "troubleshooting": "troubleshooting/introduction.md",
+      "requires": [],
+      "concepts": [],
+      "checkpoint": "On the Compose path, the laptop can reach OpenSearch and Dashboards. For either workflow, configuration is resolved without exposing credentials; selected model checks are reported separately from corpus and service checks."
+    },
+    {
+      "id": "news-agent",
+      "number": 2,
+      "title": "News Expert",
+      "guide": "tasks/news-agent.md",
+      "source": "scripts/news-agent",
+      "reference": "references/news-agent.md",
+      "troubleshooting": "troubleshooting/news-agent.md",
+      "requires": [
+        "introduction"
+      ],
+      "concepts": [
+        "concepts/CHUNKING_STRATEGIES.md"
+      ],
+      "checkpoint": "Ingest the reduced news CSV and confirm a positive chunk count. Historical news and current Tavily evidence remain within News authority; inspect the release outcome, citations, and audit."
+    },
+    {
+      "id": "financials-agent",
+      "number": 3,
+      "title": "Financial Expert",
+      "guide": "tasks/financials-agent.md",
+      "source": "scripts/financials-agent",
+      "reference": "references/financials-agent.md",
+      "troubleshooting": "troubleshooting/financials-agent.md",
+      "requires": [
+        "introduction"
+      ],
+      "concepts": [
+        "concepts/CHUNKING_STRATEGIES.md"
+      ],
+      "checkpoint": "Ingest the reduced filings and confirm which tickers are indexed. Resolve public identity before exact-ticker filings or market data; inspect evidence, withholding and audit records."
+    },
+    {
+      "id": "orchestrator-agent",
+      "number": 4,
+      "title": "Orchestrator Expert",
+      "guide": "tasks/orchestrator-agent.md",
+      "source": "scripts/orchestrator-agent",
+      "reference": "references/orchestrator-agent.md",
+      "troubleshooting": "troubleshooting/orchestrator-agent.md",
+      "requires": [
+        "news-agent",
+        "financials-agent"
+      ],
+      "concepts": [],
+      "checkpoint": "Both experts remain authoritative for their own evidence; the Orchestrator applies bounded routing, completion, and release checks."
+    },
+    {
+      "id": "client",
+      "number": 5,
+      "title": "Ask with the Client",
+      "guide": "tasks/client.md",
+      "source": "scripts/client",
+      "reference": "references/client.md",
+      "troubleshooting": "troubleshooting/client.md",
+      "requires": [
+        "orchestrator-agent"
+      ],
+      "concepts": [],
+      "checkpoint": "Exercise news, financial, combined, clarification, and follow-up questions and inspect the actual outcomes, not only HTTP status."
+    }
+  ]
+}

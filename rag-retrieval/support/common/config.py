@@ -97,7 +97,7 @@ class Settings:
     opensearch_port: int = 9200
     opensearch_user: str = ""
     opensearch_password: str = ""
-    opensearch_ssl: bool = True
+    opensearch_disable_ssl_certs: bool = False
 
     # Per-pipeline default index names (each pipeline can still override via CLI/env)
     opensearch_hybrid_index: str = "recipes-hybrid"
@@ -147,8 +147,6 @@ class Settings:
     aws_region: str = "us-east-1"
     aws_profile: str = ""
     bedrock_model_id: str = ""
-    # Existing names are retained for generation settings shared by all providers.
-    # Omit temperature unless explicitly configured: some models reject it.
     bedrock_max_tokens: int = 1024
 
     # --- OpenAI / OpenAI-compatible ---
@@ -179,7 +177,9 @@ def load_settings() -> Settings:
         opensearch_port=_get_int("OPENSEARCH_PORT", Settings.opensearch_port),
         opensearch_user=_get_str("OPENSEARCH_USER", Settings.opensearch_user),
         opensearch_password=_get_str("OPENSEARCH_PASSWORD", Settings.opensearch_password),
-        opensearch_ssl=_get_bool("OPENSEARCH_SSL", Settings.opensearch_ssl),
+        opensearch_disable_ssl_certs=_get_bool(
+            "OPENSEARCH_DISABLE_SSL_CERTS", Settings.opensearch_disable_ssl_certs
+        ),
         opensearch_hybrid_index=_get_str("OPENSEARCH_HYBRID_INDEX", Settings.opensearch_hybrid_index),
         opensearch_recipe_bm25_index=_get_str("OPENSEARCH_RECIPE_BM25_INDEX", Settings.opensearch_recipe_bm25_index),
         opensearch_recipe_vector_index=_get_str(

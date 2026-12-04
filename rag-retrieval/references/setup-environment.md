@@ -17,6 +17,22 @@
 
 Keep `.env` out of anything you share: it holds your OpenSearch password and LLM credentials.
 
+`Settings.opensearch_disable_ssl_certs` reads
+`OPENSEARCH_DISABLE_SSL_CERTS`, default `false`. The Python client selects
+transport from the credential pair, independently of this flag:
+
+| OpenSearch credentials | Disable-certs setting | Client behavior |
+| --- | --- | --- |
+| Both absent | Either value | HTTP, no authentication, no certificate checks. |
+| Both present | `false` (default) | HTTPS with basic authentication, `verify_certs=True`, `ssl_assert_hostname=None` (library default). |
+| Both present | `true` | HTTPS with basic authentication, `verify_certs=False`, `ssl_assert_hostname=False`. |
+
+Setup/tasks reject partial credential pairs. The client factory itself treats
+an incomplete pair as unauthenticated HTTP. Use a hostname without scheme or
+port in `OPENSEARCH_HOST`; `OPENSEARCH_PORT` remains separate. The default
+loopback host is valid, while an explicitly empty or placeholder host is not.
+The certificate flag affects only OpenSearch, and does not provision a service.
+
 | Provider setting | Credentials | Model and endpoint settings |
 | --- | --- | --- |
 | `LLM_PROVIDER=openai` (default) | `OPENAI_API_KEY` | `OPENAI_MODEL`; `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1` and can select a compatible endpoint. |
@@ -27,11 +43,6 @@ Use a model identifier authorized for the selected account and region. Setup
 checks the presence of settings and, for Bedrock, credential discovery; it does
 not establish that a model invocation will succeed. Current validation evidence
 is in [VALIDATION_REPORT.md](../VALIDATION_REPORT.md).
-
-`BEDROCK_MAX_TOKENS` retains its existing name and defaults to `1024` for all
-providers. `BEDROCK_TEMPERATURE` is optional: unset or blank omits temperature;
-an explicit numeric value requires a model that accepts it. These settings do
-not change chunking or embedding generation.
 
 The prebuilt container image has its own source snapshot. Its provider support
 does not change when this checkout or Compose environment is updated. Use the

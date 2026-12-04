@@ -60,7 +60,6 @@ The setup check establishes presence of settings, not successful model access.
 | Direct Anthropic authentication or model error | Check `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` for the Anthropic API account. Do not supply AWS credentials or a Bedrock model/profile ID in their place. |
 | Bedrock authorization or model error | Check the AWS identity/profile, `AWS_REGION`, model/inference-profile ID, and invocation permissions. `anthropic.AnthropicBedrock` uses AWS authentication and does not use `ANTHROPIC_API_KEY`. |
 | `ProfileNotFound` before a managed Bedrock task starts | The CLI's AWS preflight runs before lab configuration loading. If no named profile is intended, run `unset AWS_PROFILE AWS_DEFAULT_PROFILE` before `insta task run`; preserve a real profile name when using one. Direct Python/Compose execution normalizes blank profile values. |
-| Rejected temperature parameter | Unset `BEDROCK_TEMPERATURE` or leave it blank to omit it. Set a numeric value only for a selected model that supports temperature; this existing setting applies across providers. |
 | No text in the provider response | The Anthropic adapters concatenate text blocks and reject a response without text. Confirm the chosen model supports this text-generation request and inspect its response type without logging credentials or sensitive context. |
 | A previous provider setting still takes effect | Existing process environment wins over dotenv. Check which execution mode supplies the setting and change it there; do not assume editing `.env` overrides an exported value. |
 

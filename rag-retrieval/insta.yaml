@@ -15,9 +15,9 @@ runtime:
 config:
   OPENSEARCH_HOST: {description: "OpenSearch hostname, without a scheme or port."}
   OPENSEARCH_PORT: {type: integer, default: "9200"}
-  OPENSEARCH_USER: {}
-  OPENSEARCH_PASSWORD: {secret: true}
-  OPENSEARCH_SSL: {type: boolean, default: "true"}
+  OPENSEARCH_USER: {description: "Optional for Python HTTP; set with OPENSEARCH_PASSWORD for HTTPS. Required by insta platform checks."}
+  OPENSEARCH_PASSWORD: {secret: true, description: "Set together with OPENSEARCH_USER, or leave both unset for direct Python HTTP."}
+  OPENSEARCH_DISABLE_SSL_CERTS: {type: boolean, default: "false", description: "Disable certificate verification for authenticated Python HTTPS; does not change its protocol or insta checks."}
   OPENSEARCH_VECTOR_RECIPES_BASELINE_INDEX: {default: ragretrieval-recipes-vector-baseline}
   OPENSEARCH_BM25_RECIPES_BASELINE_INDEX: {default: ragretrieval-recipes-bm25-baseline}
   OPENSEARCH_HYBRID_INDEX: {default: ragretrieval-recipes-hybrid}

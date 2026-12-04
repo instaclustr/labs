@@ -127,7 +127,7 @@ map your source to that schema or make a focused loader/schema adaptation.
 | Retrieval counts and grounding | `chunk_fetch()`, `group_by_recipe()`, selected `ask()` | Distinguish requested chunks from returned parents. Evaluate duplicate-heavy hits and candidate coverage. |
 | Evidence and answer context | Selected `_build_context()` and governance metadata | Retain parent/chunk provenance, account for context truncation, and define citation/no-evidence behavior. |
 | Resource configuration | [config.py](support/common/config.py), [insta.yaml](insta.yaml) | Align ingestion/query index names and resolve shared pipeline/policy ownership. Do not modify the external CLI. |
-| Generation provider | [llm_client.py](support/common/llm_client.py), [environment reference](references/setup-environment.md) | Choose `openai`, `anthropic`, or `bedrock` without changing retrieval task code. Keep optional temperature unset unless supported by the selected model; evaluate answer/citation behavior separately from adapter syntax. |
+| Generation provider | [llm_client.py](support/common/llm_client.py), [environment reference](references/setup-environment.md) | Choose `openai`, `anthropic`, or `bedrock` without changing retrieval task code. Evaluate answer/citation behavior separately from adapter syntax. |
 
 The supplied `load_recipes()` can accept a `synthetic_file` in Python; the
 ingestion CLI has no such flag. Matching sidecar IDs override a record's inline

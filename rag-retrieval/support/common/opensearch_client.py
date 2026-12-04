@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """OpenSearch client + index management shared by every pipeline.
 
-All pipelines point at the same Instaclustr-hosted OpenSearch cluster (set once
-via OPENSEARCH_HOST/PORT/USER/PASSWORD in .env). Each pipeline just uses a
+All pipelines point at the same configured OpenSearch cluster (set once
+via OPENSEARCH_HOST/PORT and optional USER/PASSWORD in .env). Each pipeline uses a
 different index name and mapping, defined below.
 """
 from __future__ import annotations
@@ -24,30 +24,39 @@ VECTOR_FIELD = "embedding"
 
 
 def create_client(settings: Optional[Settings] = None) -> OpenSearch:
-    """Create the OpenSearch client used by every pipeline."""
+    """Create an OpenSearch client using configured authentication and TLS."""
     settings = settings or load_settings()
-
-    # assume production using SSL
-    ssl = True
-    http_auth = None
-    if settings.opensearch_user and settings.opensearch_password:
-        http_auth = (settings.opensearch_user, settings.opensearch_password)
-    else:
-        # if we don't have creds, it's a safe assumption we are running a local instance with security disabled
-        ssl = False
-
-    LOGGER.info(
-        "Connecting to OpenSearch at %s:%s (ssl=%s)",
-        settings.opensearch_host,
-        settings.opensearch_port,
-        settings.opensearch_ssl,
+    http_auth = (
+        (settings.opensearch_user, settings.opensearch_password)
+        if settings.opensearch_user and settings.opensearch_password
+        else None
     )
+
+    # Local containers without authentication use HTTP.
+    ssl = False
+    ssl_cert = False
+    if http_auth:
+        ssl = True
+        ssl_cert = not settings.opensearch_disable_ssl_certs
+
+    # LOGGER.info(
+    #     "Connecting to OpenSearch at %s:%s (ssl=%s)",
+    #     settings.opensearch_host,
+    #     settings.opensearch_port,
+    #     settings.opensearch_disable_ssl_certs,
+    # )
     return OpenSearch(
-        hosts=[{"host": settings.opensearch_host, "port": settings.opensearch_port}],
+        hosts=[{
+            "host": settings.opensearch_host,
+            "port": settings.opensearch_port,
+            "scheme": "https" if ssl else "http",
+        }],
+        http_compress=True,
         http_auth=http_auth,
         use_ssl=ssl,
-        verify_certs=ssl,
-        ssl_show_warn=True,
+        verify_certs=ssl_cert,
+        ssl_assert_hostname=False if not ssl_cert else None,
+        ssl_show_warn=ssl,
         timeout=60,
         max_retries=3,
         retry_on_timeout=True,

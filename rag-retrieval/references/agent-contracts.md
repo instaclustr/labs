@@ -69,9 +69,6 @@ respectively. Both Claude clients call `messages.create()` with a top-level
 system prompt when supplied, return text blocks, and fail when no text is
 returned. All providers use a 60-second timeout and disable SDK retries.
 `BEDROCK_MAX_TOKENS` remains the shared budget despite its historical name.
-Unset/blank `BEDROCK_TEMPERATURE` omits temperature; an explicit numeric value
-is sent only as a user-selected option for a model supporting that parameter.
-Anthropic sends this optional value through `extra_body`.
 
 Lab provider selection does not implement new providers in the external `insta`
 summary/conversation engine or change its coding backend. See [INSTA.md](../INSTA.md)
