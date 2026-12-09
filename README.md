@@ -1,6 +1,6 @@
 # Instaclustr Labs
 
-This repository houses curated, hands-on AI workshops focused around technologies available on [NetApp Instaclustr](https://www.instaclustr.com/).
+This repository houses curated, hands-on AI labs focused around technologies available on [NetApp Instaclustr](https://www.instaclustr.com/).
 
 Each lab ships with a sample dataset, discussions on decision points, and the exact steps to run it on your laptop. Get hands on with important use cases and architectures by running it, not by reading about it.
 
