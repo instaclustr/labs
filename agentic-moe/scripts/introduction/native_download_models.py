@@ -1,9 +1,9 @@
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Download the four workshop model artifacts without loading them into memory.
+"""Download the four lab model artifacts without loading them into memory.
 
-Run with Python from the workshop environment. huggingface_hub is installed as
+Run with Python from the lab environment. huggingface_hub is installed as
 part of the supplied ML dependencies. No Git LFS checkout is required.
 """
 from __future__ import annotations

@@ -45,7 +45,7 @@ The `ORCH` settings name the **planning and advisory-verification model inside t
 
 ## Before you begin
 
-Keep the OpenSearch instance selected in [Task 1](introduction.md) available, leaving the local containers running if used, and leave the News services running in their own terminals. Obtain the reduced `quarterly_filings` dataset with its text-converted Markdown filings and any metadata sidecars. The workshop data is supplied separately from the code. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises.
+Keep the OpenSearch instance selected in [Task 1](introduction.md) available, leaving the local containers running if used, and leave the News services running in their own terminals. Obtain the reduced `quarterly_filings` dataset with its text-converted Markdown filings and any metadata sidecars. The lab data is supplied separately from the code. You also need a [Finnhub API key](https://finnhub.io/) for the market-data exercises.
 
 Finnhub receives the company/symbol and other arguments for the selected tools, rather than the entire financial question.
 
@@ -555,7 +555,7 @@ The financial-specific lessons are:
 
 These are responsibilities of the application around the model, not features gained by assigning the model a financial persona.
 
-Continue to [Task 4: Orchestrator Expert](orchestrator-agent.md), or return to the [workshop task index](../README.md).
+Continue to [Task 4: Orchestrator Expert](orchestrator-agent.md), or return to the [lab task index](../README.md).
 
 [Troubleshooting reference](../troubleshooting/financials-agent.md)
 

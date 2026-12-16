@@ -31,7 +31,7 @@ jupyter lab
 
 Open the notebooks from this folder. Keep all the files together, because every notebook runs `00_setup.ipynb` by its relative path.
 
-**Before a workshop,** run the commands above and open `01_vector_search.ipynb` once, so the embedding model is already downloaded when the session starts. If Hugging Face limits your downloads, set `HF_TOKEN` in `.env`.
+**Before a lab,** run the commands above and open `01_vector_search.ipynb` once, so the embedding model is already downloaded when the session starts. If Hugging Face limits your downloads, set `HF_TOKEN` in `.env`.
 
 ## The notebooks
 
@@ -66,7 +66,7 @@ The audit-record counts in the facilitator table (6 records, 3 escalated) apply 
 Both switches are in the first code cell of `00_setup.ipynb`. After you change one, **save the file** and re-run the cell. The other notebooks run the saved copy of `00_setup.ipynb`, so an unsaved change has no effect on them.
 
 - `RUN_LLM` (default `False`): turns answer generation on. With it off you still see all the retrieval. With it on, the notebooks call your LLM provider, which **bills you**. A full pass through notebooks 01 to 05 makes about 10 LLM calls.
-- `USE_SHARED_READONLY_CLUSTER` (default `True`): uses the shared workshop cluster. Set it to `False` to use your own cluster, with `OPENSEARCH_*` settings in `.env` (see `.env.example`). Your cluster must be ingested first: see [Use your own cluster](#use-your-own-cluster).
+- `USE_SHARED_READONLY_CLUSTER` (default `True`): uses the shared lab cluster. Set it to `False` to use your own cluster, with `OPENSEARCH_*` settings in `.env` (see `.env.example`). Your cluster must be ingested first: see [Use your own cluster](#use-your-own-cluster).
 
 ### The shared read-only account
 

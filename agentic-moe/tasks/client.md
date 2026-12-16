@@ -224,7 +224,7 @@ def read_records(owner):
     folder, config_module, verifier = packages[owner]
     cwd = root / folder
     if not cwd.is_dir():
-        raise RuntimeError(f"Missing workshop package: {cwd}")
+        raise RuntimeError(f"Missing lab package: {cwd}")
     if owner in path_overrides:
         path = Path(path_overrides[owner])
         if not path.is_absolute():
@@ -409,7 +409,7 @@ Use `docker compose` in the same command if you started the containers with Dock
 
 The central lesson is that **an inspectable answer preserves its chain of custody**. The client displays the result. Citations identify the evidence references. Audit records explain the recorded work and checks. None of those alone guarantees correctness, but together they let you investigate the result rather than trust its fluency.
 
-Return to the [workshop task index](../README.md).
+Return to the [lab task index](../README.md).
 
 [Troubleshooting reference](../troubleshooting/client.md)
 

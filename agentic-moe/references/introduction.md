@@ -21,6 +21,6 @@ On the managed path, the CLI resolves shell variables, saved stack settings/secr
 
 Both paths require the news CSV and converted SEC filings. The [News task](../tasks/news-agent.md) and [Financial task](../tasks/financials-agent.md) specify the input locations, ingestion commands, and corpus checks.
 
-The setup validator checks package versions in the active workshop environment and verifies dependency consistency with `python -m pip check`. It also checks native ML imports and Flask async support. Its `--skip-models` and `--inspect-model-requests` modes return exit code `2` when otherwise successful because model readiness is incomplete. Check your selected OpenSearch environment with the separate probes in Task 1. After ingestion, the expert checks verify the corpus mapping and count. Run a workshop query to assess retrieval and the resulting answer.
+The setup validator checks package versions in the active lab environment and verifies dependency consistency with `python -m pip check`. It also checks native ML imports and Flask async support. Its `--skip-models` and `--inspect-model-requests` modes return exit code `2` when otherwise successful because model readiness is incomplete. Check your selected OpenSearch environment with the separate probes in Task 1. After ingestion, the expert checks verify the corpus mapping and count. Run a lab query to assess retrieval and the resulting answer.
 
 [Troubleshooting](../troubleshooting/introduction.md)

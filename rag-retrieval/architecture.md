@@ -78,7 +78,7 @@ Inside each `src/` are `ingest.py`, `query.py` (plus `ner_service.py` for Baseli
 | LLM call | The exception propagates and the task stops. In Governance Tiering the audit record is written after generation, so a failed LLM call leaves no audit record. | `llm_client.py`, `governance-tiering/src/query.py` |
 | Missing configuration | `require_configured()` raises one `RuntimeError` listing every missing value. | `config.py` |
 
-The original workshop examples were recorded with Bedrock Claude Haiku 4.5, `all-MiniLM-L6-v2`, spaCy `en_core_web_sm`, and OpenSearch 3.6.0. They establish the provenance of the teaching examples, not live validation of the provider adapters in this revision; see [VALIDATION_REPORT.md](VALIDATION_REPORT.md) for current checks. The thresholds and score examples were measured on the 260-recipe sample and are not validated on other data. Everything in this table is an application-level control inside one process; none of it is a security boundary (for access control, see the illustrative policies under Operationalize Production's `hardening/`).
+The original lab examples were recorded with Bedrock Claude Haiku 4.5, `all-MiniLM-L6-v2`, spaCy `en_core_web_sm`, and OpenSearch 3.6.0. They establish the provenance of the teaching examples, not live validation of the provider adapters in this revision; see [VALIDATION_REPORT.md](VALIDATION_REPORT.md) for current checks. The thresholds and score examples were measured on the 260-recipe sample and are not validated on other data. Everything in this table is an application-level control inside one process; none of it is a security boundary (for access control, see the illustrative policies under Operationalize Production's `hardening/`).
 
 ### Runtime topology
 
@@ -225,7 +225,7 @@ history of the whole project.
 
 ## 8. The retrieval progression, task by task
 
-Each task is one architectural change, isolated so its effect is independently verifiable. The limits below describe the original workshop runs (OpenSearch 3.6.0, Bedrock Claude Haiku 4.5, 260 recipes as 1,823 chunks) unless marked as read from the code. They are teaching-example provenance, not a rerun of this revision's provider adapters. The task pages hold the commands and sample output. To pick between the approaches rather than follow them in order, see [Choosing a retrieval approach](concepts/CHOOSING_RETRIEVAL.md).
+Each task is one architectural change, isolated so its effect is independently verifiable. The limits below describe the original lab runs (OpenSearch 3.6.0, Bedrock Claude Haiku 4.5, 260 recipes as 1,823 chunks) unless marked as read from the code. They are teaching-example provenance, not a rerun of this revision's provider adapters. The task pages hold the commands and sample output. To pick between the approaches rather than follow them in order, see [Choosing a retrieval approach](concepts/CHOOSING_RETRIEVAL.md).
 
 ### Baseline pair: Vector RAG and BM25 RAG
 
@@ -323,7 +323,7 @@ Add a new task, or a variation of one, by keeping to the same shape:
 | Governance Tiering | Citation extraction and hallucination detection (offline); a hot-tier question resolves without escalation; a long-term-tier question escalates. |
 | Operationalize Production | Alert and drift logic (offline); the retention policy can be ensured; live governance stats are well formed. |
 
-**Original teaching-run provenance.** The supplied workshop records Python 3.10.0 on macOS, spaCy 3.8.16, NumPy 2.2.6, `en_core_web_sm` 3.8.0, Instaclustr OpenSearch 3.6.0 with neural-search and index-management plugins, Amazon Bedrock Claude Haiku 4.5, and `all-MiniLM-L6-v2`. Its task ingestions, validators, and NER probes produced the recorded teaching examples. These historical runs predate the current provider-adapter changes and do not establish live compatibility of those changes.
+**Original teaching-run provenance.** The supplied lab records Python 3.10.0 on macOS, spaCy 3.8.16, NumPy 2.2.6, `en_core_web_sm` 3.8.0, Instaclustr OpenSearch 3.6.0 with neural-search and index-management plugins, Amazon Bedrock Claude Haiku 4.5, and `all-MiniLM-L6-v2`. Its task ingestions, validators, and NER probes produced the recorded teaching examples. These historical runs predate the current provider-adapter changes and do not establish live compatibility of those changes.
 
 **Probes.** The `python - <<'PY'` probes on the task and concept pages record output from those original live services. They read the indexes or NER service and call no LLM; none writes to the cluster. They are teaching aids and are not part of any `validate.py`. Compare the stated invariants; scores can drift with the index.
 

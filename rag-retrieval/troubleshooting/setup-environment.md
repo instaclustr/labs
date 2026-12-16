@@ -88,7 +88,7 @@ python -m spacy download en_core_web_sm
 python -m spacy validate
 ```
 
-If the environment still contains dependency conflicts from an older installation, recreate `.venv` with Python 3.12 and repeat Task 1. Do not restore the old setuptools, click, or NumPy caps. The workshop does not use negspacy.
+If the environment still contains dependency conflicts from an older installation, recreate `.venv` with Python 3.12 and repeat Task 1. Do not restore the old setuptools, click, or NumPy caps.
 
 ### `CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`
 

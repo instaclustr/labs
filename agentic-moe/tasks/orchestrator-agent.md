@@ -55,7 +55,7 @@ This is an application boundary, not a security sandbox. The lab runs these proc
 | Compose a combined answer | `LLM` synthesis model | The user request, synthesis guidance, and participating experts' response packages. |
 | Check and release | Deterministic application code | The plan, response envelopes, recognized citations, check results, and audit-write outcome. |
 
-In the standard workshop, your hosted provider serves both roles. The application sends the planner and the generator different instructions and evidence.
+In the standard lab, your hosted provider serves both roles. The application sends the planner and the generator different instructions and evidence.
 
 The completion model does **not** receive expert response prose or retrieved passages. It receives status metadata. The synthesis model receives the response packages, but is instructed not to contribute facts from its own memory. This keeps the planning decision separate from domain answer generation.
 
@@ -387,7 +387,7 @@ A single-expert result normally passes through without combined synthesis. If th
 
 ### Understand the three governance categories
 
-Keep all three categories enabled for the workshop.
+Keep all three categories enabled for the lab.
 
 | Setting | Current Orchestrator responsibility |
 |---|---|
@@ -438,7 +438,7 @@ The central MoE lesson is that:
 - **Synthesis joins results without acquiring a new evidence source.**
 - **Verification and auditing make the implemented boundaries observable, including where they remain incomplete.*
 
-Continue to [Task 5](client.md), or return to the [workshop task index](../README.md).
+Continue to [Task 5](client.md), or return to the [lab task index](../README.md).
 
 [Troubleshooting reference](../troubleshooting/orchestrator-agent.md)
 

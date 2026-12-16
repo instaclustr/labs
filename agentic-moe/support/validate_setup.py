@@ -386,7 +386,7 @@ def check_embeddings(repo: Path, timeout: float) -> str:
     code = (
         "import sys; sys.path.insert(0,'.'); import numpy as np; "
         "from src.common.config import load_settings; from src.common.embeddings import EmbeddingModel; "
-        "m=EmbeddingModel(load_settings()); v=m.encode(['Workshop readiness check.'])[0]; "
+        "m=EmbeddingModel(load_settings()); v=m.encode(['lab readiness check.'])[0]; "
         "assert v.ndim==1 and len(v)>0 and np.isfinite(v).all(); "
         "assert abs(float(np.linalg.norm(v))-1.0)<0.01; "
         "print('Embedding dimension:', len(v))"

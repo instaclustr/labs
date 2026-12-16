@@ -15,4 +15,4 @@
 | A2A card validation fails | Use `http://127.0.0.1:9001`, not an empty URL or the MCP endpoint. Check the advertised JSON-RPC protocol `1.0` interface. |
 | An answer is withheld | Read the audit's attempt-level verification issues. A transport success is not proof of an approved application answer. |
 | No audit file appears | Direct retrieval probes do not create request audits. After a full expert request, check the configured audit path, permissions, disk space, and server logs. |
-| Ingest cannot find the news CSV | Obtain the reduced workshop CSV separately and place it at `scripts/news-agent/ai_media_dataset_20250911-1000lines.csv`. Run the Make target from `scripts/news-agent/`. |
+| Ingest cannot find the news CSV | Obtain the reduced lab CSV separately and place it at `scripts/news-agent/ai_media_dataset_20250911-1000lines.csv`. Run the Make target from `scripts/news-agent/`. |

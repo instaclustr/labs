@@ -57,7 +57,7 @@ The standard setup uses the same hosted model for both roles. The inference key 
 
 ## Before you begin
 
-Complete [Task 1](introduction.md) and its model validation first. Keep your selected OpenSearch instance available, leaving the local containers running if you started them in Task 1. Obtain the reduced workshop news CSV, supplied separately from the lab code. You also need a [Tavily API key](https://www.tavily.com/) for live news search. Direct historical retrieval uses the local embedding model and OpenSearch.
+Complete [Task 1](introduction.md) and its model validation first. Keep your selected OpenSearch instance available, leaving the local containers running if you started them in Task 1. Obtain the reduced lab news CSV, supplied separately from the lab code. You also need a [Tavily API key](https://www.tavily.com/) for live news search. Direct historical retrieval uses the local embedding model and OpenSearch.
 
 ## Step 1: enter the existing workspace
 
@@ -231,7 +231,7 @@ CSV article
   -> store each original chunk, vector, and source metadata in OpenSearch
 ```
 
-The command-line defaults are **512 characters per chunk**, **128 characters of overlap**, and **16 chunks per embedding batch**. A larger chunk can retain more context but mix topics; a smaller one can locate a precise fact but lose the explanation surrounding it. Overlap helps at boundaries while adding duplicate text and embedding/index work. These values are workshop choices, not universal optima.
+The command-line defaults are **512 characters per chunk**, **128 characters of overlap**, and **16 chunks per embedding batch**. A larger chunk can retain more context but mix topics; a smaller one can locate a precise fact but lose the explanation surrounding it. Overlap helps at boundaries while adding duplicate text and embedding/index work. These values are lab choices, not universal optima.
 
 A batch is a processing group, not a larger evidence chunk. The metadata-enriched embedding input helps associate a passage with its article, while the stored `text` remains the original chunk used as evidence. No text-generation model is used to rewrite those chunks during ingestion.
 
@@ -280,7 +280,7 @@ The embedding model turns the question into a normalized numerical vector. OpenS
 | `RAG_NUM_CANDIDATES` | `5` | Influences the fetched candidate count and the request's `method_parameters.ef_search`. |
 | `RAG_MAX_CHUNKS_PER_SOURCE` | `2` | Prefers at most two chunks from an article on the first selection pass; deferred chunks can fill remaining slots. |
 
-**Troubleshooting:** For a dimension error, restore the expected query embedding configuration and inspect the mapping created during ingestion. Do not delete the workshop index. For a download failure, check outbound access, available memory, and cache disk space. A populated index can still return irrelevant evidence if the corpus lacks the requested topic or uses a different embedding space.
+**Troubleshooting:** For a dimension error, restore the expected query embedding configuration and inspect the mapping created during ingestion. Do not delete the lab index. For a download failure, check outbound access, available memory, and cache disk space. A populated index can still return irrelevant evidence if the corpus lacks the requested topic or uses a different embedding space.
 
 [Implementation: embedding wrapper](../scripts/news-agent/src/common/embeddings.py)
 [Retrieval and diversity selection](../scripts/news-agent/src/news_agent/rag.py)
@@ -446,7 +446,7 @@ Keep these lessons with the implementation:
 
 For additional retrieval experiments, continue with [Chunking Strategies for the News Expert](../concepts/CHUNKING_STRATEGIES.md).
 
-Continue to [Task 3: Financials Expert](financials-agent.md), or return to the [workshop task index](../README.md#tasks).
+Continue to [Task 3: Financials Expert](financials-agent.md), or return to the [lab task index](../README.md#tasks).
 
 [Troubleshooting reference](../troubleshooting/news-agent.md)
 

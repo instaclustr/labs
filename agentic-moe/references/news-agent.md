@@ -2,7 +2,7 @@
 
 ## Corpus availability
 
-Place the workshop CSV at `scripts/news-agent/ai_media_dataset_20250911-1000lines.csv`. From `scripts/news-agent/`, run `make ingest` against the OpenSearch service started in Task 1. The default index is `agenticmoe-technews-vector-chunks`. Check the ingest output and inspect the indexed chunks before retrieval. [Ingestion and corpus inspection](../tasks/news-agent.md#step-2-ingest-and-inspect-the-historical-news-corpus)
+Place the lab CSV at `scripts/news-agent/ai_media_dataset_20250911-1000lines.csv`. From `scripts/news-agent/`, run `make ingest` against the OpenSearch service started in Task 1. The default index is `agenticmoe-technews-vector-chunks`. Check the ingest output and inspect the indexed chunks before retrieval. [Ingestion and corpus inspection](../tasks/news-agent.md#step-2-ingest-and-inspect-the-historical-news-corpus)
 
 ## Source map
 

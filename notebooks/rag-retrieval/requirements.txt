@@ -1,5 +1,5 @@
 # Python 3.10 or newer (tested on 3.10).
-# Pinned to the versions these notebooks were tested with, so a new release cannot break a workshop.
+# Pinned to the versions these notebooks were tested with, so a new release cannot break a lab.
 # The rag-retrieval lab in this repository has its own requirements (rag-retrieval/support/requirements.txt). The pins differ, so use a separate virtual environment for each.
 opensearch-py==3.2.0
 sentence-transformers==6.2.0

@@ -102,7 +102,7 @@ def load_settings() -> Settings:
 
     llm_runtime = _get_str("LLM_RUNTIME", "").strip().lower()
     if not llm_runtime:
-        # Preserve the workshop's Apple Silicon default while still allowing
+        # Preserve the lab's Apple Silicon default while still allowing
         # LLM_RUNTIME to explicitly select either supported backend.
         llm_runtime = "mlx" if _is_apple_silicon() else Settings.llm_runtime
     elif llm_runtime not in {"gguf", "mlx"}:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 NetApp Instaclustr contributors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Check the workshop's agent metadata and teaching documents without running it.
+"""Check the lab's agent metadata and teaching documents without running it.
 
 Run from any directory: python /path/to/rag-retrieval/scripts/validate_lab.py
 This checker never executes manifest commands, imports the RAG code, or reads .env.

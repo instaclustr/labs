@@ -1,6 +1,6 @@
 # Task 1: Prepare the workspace
 
-Every task in this lab runs against the same Instaclustr OpenSearch cluster and the same LLM provider, from one Python environment and shared configuration. This manual workshop path uses a lab-root `.env`; `insta` and coding tools can supply the same settings through the process environment. In this task you prepare that shared workspace once, then run a setup check before you start Baseline Vector RAG.
+Every task in this lab runs against the same Instaclustr OpenSearch cluster and the same LLM provider, from one Python environment and shared configuration. This manual lab path uses a lab-root `.env`; `insta` and coding tools can supply the same settings through the process environment. In this task you prepare that shared workspace once, then run a setup check before you start Baseline Vector RAG.
 
 Why these services and models were chosen is explained in [Infrastructure choices](../concepts/INFRASTRUCTURE_CHOICES.md) and [Embedding models](../concepts/EMBEDDING_MODELS.md#why-this-lab-uses-minilm).
 

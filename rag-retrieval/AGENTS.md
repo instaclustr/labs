@@ -1,22 +1,22 @@
-# RAG retrieval workshop: coding-agent guidance
+# RAG retrieval lab: coding-agent guidance
 
-This folder is both a seven-task human workshop and a template for building
+This folder is both a seven-task human lab and a template for building
 OpenSearch retrieval applications. Preserve the existing teaching sequence,
 chunking implementation, file paths, commands, and flags. Use the same source
-when explaining, running, debugging, or adapting the workshop.
+when explaining, running, debugging, or adapting the lab.
 
 ## Start with the requested outcome
 
-- **Learn or run the workshop:** read [README.md](README.md), select the task in
+- **Learn or run the lab:** read [README.md](README.md), select the task in
   [references/lab.json](references/lab.json), then read that task's page,
   reference, implementation, and relevant troubleshooting page. Explain the
   teaching checkpoint before evaluating it; some baseline checks intentionally
   demonstrate retrieval failure.
-- **Build a project from this workshop:** follow
+- **Build a project from this lab:** follow
   [USING_THE_TEMPLATE.md](USING_THE_TEMPLATE.md). Establish the target corpus,
   questions, required metadata, destination, and observable acceptance cases.
   Reuse the appropriate retrieval pattern rather than copying every task into
-  the application. Keep the original workshop available for reference.
+  the application. Keep the original lab available for reference.
 - **Use the existing `insta` CLI:** [insta.yaml](insta.yaml) is its executable
   lab contract; [INSTA.md](INSTA.md) describes its managed workflow. Use declared
   lifecycle/task operations when working in an `insta` project. Do not modify

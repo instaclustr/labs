@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 #!/usr/bin/env python3
-"""Keep the workshop container alive; expose readiness without serving files."""
+"""Keep the lab container alive; expose readiness without serving files."""
 from __future__ import annotations
 
 import json

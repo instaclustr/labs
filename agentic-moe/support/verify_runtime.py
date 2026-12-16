@@ -84,13 +84,13 @@ def check_config(settings: object, component: str) -> dict:
 
 def check_mapping(count: dict, mapping: dict, index: str, financial: bool, embedding_model: str = "") -> str:
     require(isinstance(count, dict) and isinstance(count.get("count"), int) and not isinstance(count["count"], bool) and count["count"] > 0,
-            "No chunks in the configured corpus. Run this expert's ingest step on the workshop index.")
+            "No chunks in the configured corpus. Run this expert's ingest step on the lab index.")
     require(isinstance(mapping, dict) and bool(mapping), "OpenSearch returned no index mapping.")
     entry = mapping.get(index, next(iter(mapping.values())) if len(mapping) == 1 else {})
     mappings = entry.get("mappings", {})
     require(mappings.get("_source", {}).get("enabled", True) is True, "Corpus _source must remain enabled for evidence retrieval.")
     props = mappings.get("properties", {})
-    require(props.get("text", {}).get("type") == "text", "The workshop corpus requires a text field named text.")
+    require(props.get("text", {}).get("type") == "text", "The lab corpus requires a text field named text.")
     vector = props.get("embedding", {})
     dimension = vector.get("dimension")
     require(vector.get("type") == "knn_vector" and isinstance(dimension, int) and not isinstance(dimension, bool) and dimension > 0,
@@ -209,7 +209,7 @@ def orchestrator(base: str) -> str:
 
 
 def dependencies() -> str:
-    require(sys.version_info[:2] == (3, 12), "Use the workshop Python 3.12 environment.")
+    require(sys.version_info[:2] == (3, 12), "Use the lab Python 3.12 environment.")
     for name in ("dotenv", "pydantic", "openai", "anthropic", "a2a", "mcp", "opensearchpy", "flask", "httpx", "uvicorn"):
         importlib.import_module(name)
     for name, version in re.findall(r"^([\w.-]+)(?:\[[^\]]+\])?==([^;\s]+)\s*$", (ROOT / "support" / "requirements.txt").read_text(), re.M):

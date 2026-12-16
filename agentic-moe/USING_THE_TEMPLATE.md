@@ -1,6 +1,6 @@
-# Build a project from the Agentic MoE workshop
+# Build a project from the Agentic MoE lab
 
-Use the workshop as a working reference for domain authority, evidence
+Use the lab as a working reference for domain authority, evidence
 retrieval, delegation, and bounded release decisions. Keep its five-task
 learning journey available while adapting the components your application
 needs. [AGENTS.md](AGENTS.md) gives coding tools the repository workflow;
@@ -20,7 +20,7 @@ expert's data access. That is an architectural adaptation, not a rename of the
 News and Financial agents.
 
 Work in the user's chosen destination or branch. Preserve local changes and
-keep the workshop available as a reference. Do not create a nested
+keep the lab available as a reference. Do not create a nested
 Git repository inside an existing project.
 
 ## 2. Establish the baseline
@@ -28,7 +28,7 @@ Git repository inside an existing project.
 Use [INSTA.md](INSTA.md) for the managed Python path, or follow the human
 [introduction](tasks/introduction.md). Select one runtime before starting
 services. Both paths run the Python components from the editable checkout.
-The laptop workshop uses local OpenSearch and Dashboards by default, keeping their containers running across all five tasks, or connects to an Instaclustr cluster as described in [Task 1](tasks/introduction.md#choose-your-lab-environment).
+The laptop lab uses local OpenSearch and Dashboards by default, keeping their containers running across all five tasks, or connects to an Instaclustr cluster as described in [Task 1](tasks/introduction.md#choose-your-lab-environment).
 
 Install the checker dependencies into the selected environment and run the
 offline integration checks from the lab root:
@@ -49,7 +49,7 @@ The managed path provisions Instaclustr OpenSearch from
 starts the MCP services, specialists, and Orchestrator. Supply the news CSV
 and converted SEC filings at the paths in [INSTA.md](INSTA.md). Run each
 expert's `ingest` and `validate` operations before issuing research queries.
-The laptop workshop uses the same two inputs and runs `make ingest` from
+The laptop lab uses the same two inputs and runs `make ingest` from
 each expert directory. Establish the destination, format, ownership, and
 embedding model before ingestion.
 
@@ -127,7 +127,7 @@ criteria.
 ## Suggested coding-tool prompt
 
 ```text
-Read AGENTS.md and USING_THE_TEMPLATE.md. Use this Agentic MoE workshop
+Read AGENTS.md and USING_THE_TEMPLATE.md. Use this Agentic MoE lab
 as the source for the application described below.
 
 Application and users: [describe the target]
@@ -137,7 +137,7 @@ Runtime and destination: [identify the environment and project]
 Acceptance cases: [list success and failure outcomes]
 
 Inspect the relevant task, reference, source, and executable manifest before
-editing. Preserve the human workshop and existing paths. Reuse the current
+editing. Preserve the human lab and existing paths. Reuse the current
 insta CLI and Python interfaces. Keep model proposals inside deterministic
 authority and retain evidence provenance, bounded execution, and explicit
 failure outcomes. Implement the requested slice, run meaningful checks,

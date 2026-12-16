@@ -1,6 +1,6 @@
 # Repository guidance
 
-Read and follow [AGENTS.md](AGENTS.md) for this workshop. It is the canonical
+Read and follow [AGENTS.md](AGENTS.md) for this lab. It is the canonical
 instruction file for learning, running, debugging, and adapting the lab.
 
 Use [INSTA.md](INSTA.md) for the existing CLI integration. Direct Claude Code

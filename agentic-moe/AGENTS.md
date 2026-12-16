@@ -1,6 +1,6 @@
-# Agentic MoE workshop: coding-agent guidance
+# Agentic MoE lab: coding-agent guidance
 
-This folder is both a five-task human workshop and a template for building
+This folder is both a five-task human lab and a template for building
 applications with governed specialist agents. Preserve the teaching sequence,
 source directories, public interfaces, and existing commands. Use the same
 implementation when explaining, running, debugging, or adapting the lab.
@@ -9,7 +9,7 @@ implementation when explaining, running, debugging, or adapting the lab.
 
 | User intent | Read first | Continue with |
 |---|---|---|
-| Learn or run the workshop | [README.md](README.md), [task map](references/lab.json) | The selected task, its reference, source, and relevant troubleshooting page. |
+| Learn or run the lab | [README.md](README.md), [task map](references/lab.json) | The selected task, its reference, source, and relevant troubleshooting page. |
 | Use the existing `insta` CLI | [INSTA.md](INSTA.md), [insta.yaml](insta.yaml) | Declared task and service operations in the selected project/stack. |
 | Build a project from this lab | [USING_THE_TEMPLATE.md](USING_THE_TEMPLATE.md) | The source map and contracts for the boundary being changed. |
 | Diagnose a failure | The affected task and troubleshooting page | [Runtime contracts](references/agent-contracts.md) and the implementation of the failed boundary. |
@@ -37,7 +37,7 @@ a lab integration problem.
 - The managed path runs the edited checkout in Python 3.12 with a provisioned
   Instaclustr OpenSearch cluster and a selected inference provider. The CLI
   reads `deploy-opensearch.json`. In the
-  [laptop workshop](tasks/introduction.md), Compose starts local OpenSearch and
+  [laptop lab](tasks/introduction.md), Compose starts local OpenSearch and
   Dashboards by default. Keep both running through Task 5 if used. Alternatively,
   connect to an existing Instaclustr cluster using the four connection overrides
   in [Task 1](tasks/introduction.md#choose-your-lab-environment). Python runs
@@ -101,7 +101,7 @@ when an actual interface changes.
 
 ## Protect the configured resources
 
-Both the laptop workshop and a newly provisioned managed stack require the
+Both the laptop lab and a newly provisioned managed stack require the
 separately supplied news CSV and converted SEC filings. In Tasks 2 and 3,
 run `make ingest` from each expert's directory before exercising its
 historical retrieval. Managed `insta up` ensures OpenSearch and starts the

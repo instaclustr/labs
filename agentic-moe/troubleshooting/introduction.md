@@ -6,7 +6,7 @@ For local OpenSearch, run Compose commands from the lab root with `-f scripts/in
 
 | Symptom | Likely issue and action |
 |---|---|
-| `No module named pip` | From the lab root, activate the workshop environment with `source .venv/bin/activate`. If `python -m pip --version` still fails there, run `python -m ensurepip --upgrade`, then `python -m pip install -r support/requirements.txt` and `python -m pip check`. |
+| `No module named pip` | From the lab root, activate the lab environment with `source .venv/bin/activate`. If `python -m pip --version` still fails there, run `python -m ensurepip --upgrade`, then `python -m pip install -r support/requirements.txt` and `python -m pip check`. |
 | OpenSearch logs mention `vm.max_map_count` | The Linux host or VM running the container needs `vm.max_map_count` of at least `262144`. With Podman on macOS or Windows, check the Podman machine. See the [OpenSearch installation guidance](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/). |
 | A database container exits with code 137 or repeatedly restarts | Inspect `podman compose -f scripts/introduction/docker-compose.yaml logs opensearch dashboards` and the memory allocated to the container runtime. |
 | Port already allocated or container name already in use | Inspect `podman ps -a`. Identify which stack owns `opensearch-single` or the process using ports 9200, 9600 or 5601 before stopping anything. |

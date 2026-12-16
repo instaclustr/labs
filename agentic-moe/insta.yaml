@@ -180,7 +180,7 @@ tasks:
       ingest:
         command: [python, -m, src.ingest]
         effects: [local-read, model-cache-write, index-create-if-missing, index-mapping-write, index-delete-matching-dataset, index-write]
-        verification: "Supply the documented CSV to populate the provisioned cluster. Ingestion deletes prior chunks for that dataset before indexing. Inspect positive chunk counts and mapping; do not ingest into shared workshop corpora."
+        verification: "Supply the documented CSV to populate the provisioned cluster. Ingestion deletes prior chunks for that dataset before indexing. Inspect positive chunk counts and mapping; do not ingest into shared lab corpora."
 
   financials-agent:
     name: Financial Expert

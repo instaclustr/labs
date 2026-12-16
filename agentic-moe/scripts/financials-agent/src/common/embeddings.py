@@ -72,7 +72,7 @@ def _resolve_runtime_options(
 
         if _is_macos():
             # Avoid the SDPA path for this model family on macOS/MPS, where eager
-            # attention has been more reliable for local workshop machines.
+            # attention has been more reliable for local lab machines.
             attn_implementation = "eager"
 
             # The model config can prefer BF16. MPS support for BF16 has been a

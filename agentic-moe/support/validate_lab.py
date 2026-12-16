@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the lab's checked-in contracts without running workshop operations.
+"""Validate the lab's checked-in contracts without running lab operations.
 
 Run from any directory with no arguments. JSON is written to stdout; exit 0
 means static checks passed, 1 means invalid input, and 2 means missing checker

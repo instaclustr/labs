@@ -6,9 +6,9 @@
 
 Chunking determines which parts of an article can become independently retrievable evidence. The boundary you choose can preserve a claim and its qualification, separate them, or combine the claim with unrelated material. For a governed news application, this is an evidence-design decision as well as a retrieval decision.
 
-This companion explains the workshop's existing implementation, then explores six approaches: fixed-size, semantic or boundary-aware, recursive, adaptive, context-enriched, and AI-driven dynamic chunking. **Only fixed-size splitting with metadata-enriched embedding input is implemented in the supplied ingestion pipeline.** The other approaches below are optional lab experiments, not configuration switches already supported by the expert.
+This companion explains the lab's existing implementation, then explores six approaches: fixed-size, semantic or boundary-aware, recursive, adaptive, context-enriched, and AI-driven dynamic chunking. **Only fixed-size splitting with metadata-enriched embedding input is implemented in the supplied ingestion pipeline.** The other approaches below are optional lab experiments, not configuration switches already supported by the expert.
 
-Task 2 ingests the reduced news CSV into `agenticmoe-technews-vector-chunks` by default. The boundary exercises below run locally without accessing OpenSearch. If you try the optional ingestion experiment, use a separate index to preserve the workshop baseline.
+Task 2 ingests the reduced news CSV into `agenticmoe-technews-vector-chunks` by default. The boundary exercises below run locally without accessing OpenSearch. If you try the optional ingestion experiment, use a separate index to preserve the lab baseline.
 
 ## 1. Start with the actual pipeline
 
@@ -72,7 +72,7 @@ Consequently, a chunk can be retrieved for information near its end while the ge
 | Semantic / boundary-aware | Group sentence- or paragraph-like units. | Keep an announcement and its qualification together. |
 | Recursive | Try coarse separators, then progressively finer ones. | Preserve article paragraphs while splitting oversized passages. |
 | Adaptive | Vary the budget using a declared content heuristic. | Compare dense technical passages with narrative background. |
-| Context-enriched | Add identifying context to the embedding representation. | Keep “the company” associated with an article title, date, and source. |
+| Context-enriched | Add identifying context to the embedding representation. | Keep "the company" associated with an article title, date, and source. |
 | AI-driven dynamic | Let a model propose boundaries, then validate them. | Group a changing topic without allowing the model to rewrite evidence. |
 
 The implementation notes below apply these approaches to the News Expert. The runnable example later in this guide is a local teaching experiment, not a replacement ingestion service.
@@ -89,7 +89,7 @@ chunks = list(_iter_chunks(article_text, chunk_size=512, chunk_overlap=128))
 
 This is a direct use of the supplied implementation. To examine the effect of granularity, compare independently indexed variants such as `1024/128` and `2048/256`, where each pair means size/overlap in characters. Those are experiment inputs, not recommended universal settings.
 
-For a news article, inspect whether one chunk contains both “the company announced a prototype” and “the release date remains unconfirmed.” Retaining only the first statement can make the generated answer more definite than its evidence warrants. Overlap may help preserve that relationship, but a fixed overlap cannot guarantee that every qualification stays with its claim.
+For a news article, inspect whether one chunk contains both "the company announced a prototype" and "the release date remains unconfirmed." Retaining only the first statement can make the generated answer more definite than its evidence warrants. Overlap may help preserve that relationship, but a fixed overlap cannot guarantee that every qualification stays with its claim.
 
 ### Semantic / boundary-aware: preserve logical units
 
@@ -99,7 +99,7 @@ The example's `boundary_spans()` function identifies sentence-like units, then m
 
 Its regular expression is an English-language teaching heuristic. Abbreviations, decimals, quotations, lists, and multilingual punctuation require additional testing. Do not use its output as a production sentence-segmentation guarantee. Sentence boundaries also do not necessarily separate topics: a qualification can refer back to a statement in a previous sentence.
 
-A useful evaluation question is not merely “Did the sentence stay whole?” It is “Can the resulting evidence support the complete answer without inventing a missing antecedent or qualification?”
+A useful evaluation question is not merely "Did the sentence stay whole?" It is "Can the resulting evidence support the complete answer without inventing a missing antecedent or qualification?"
 
 ### Recursive: use a hierarchy of boundaries
 
@@ -115,7 +115,7 @@ For an article with code, tables, or lists, paragraph boundaries alone may still
 
 `adaptive_spans()` uses a declared heuristic: it calculates the fraction of words containing digits, all-uppercase text, or a slash within each paragraph. Paragraphs above an illustrative threshold receive the smaller budget; others receive the larger budget. Sentence-like packing then operates within that chosen budget.
 
-This is **not a learned measure of comprehension difficulty**. An uppercase product name can increase the score even when the paragraph is straightforward. The purpose is to make the rule testable rather than hide it behind an undefined “complexity” label.
+This is **not a learned measure of comprehension difficulty**. An uppercase product name can increase the score even when the paragraph is straightforward. The purpose is to make the rule testable rather than hide it behind an undefined "complexity" label.
 
 For example, smaller chunks might isolate a model architecture detail, but they might also separate that detail from the test conditions that qualify it. Larger chunks might preserve a useful explanation, but they can also include unrelated background. Record the chosen budget and rule version alongside the experiment results so another run can reproduce the decision.
 
@@ -138,7 +138,7 @@ The index stores the original chunk separately as `text`. This matters for both 
 
 The example's `evidence_records()` uses that exact repository helper. It produces `text` and `embedding_input` as separate fields for inspection. Its `start_char`, `end_char`, and `strategy` fields are **experimental metadata**; they are not fields the existing ingestion code automatically records.
 
-An optional extension could generate a short context description before embedding. That introduces an additional model-produced artifact to validate, version, and distinguish from original evidence. The workshop's implemented prefix uses existing metadata; it does **not** call a model to summarize the article. [Contextual retrieval background](https://www.anthropic.com/engineering/contextual-retrieval)
+An optional extension could generate a short context description before embedding. That introduces an additional model-produced artifact to validate, version, and distinguish from original evidence. The lab's implemented prefix uses existing metadata; it does **not** call a model to summarize the article. [Contextual retrieval background](https://www.anthropic.com/engineering/contextual-retrieval)
 
 A date in an embedding prefix also does not impose a hard publication-date filter. Retrieval ranking and temporal eligibility are different operations.
 
@@ -158,13 +158,13 @@ Validation requires a nonempty list of actual integers, increasing unique bounda
 
 For a live integration, also bound the input sent to the planner according to that model's token limit, configure its timeout/output budget, and record the model and prompt version. Those lifecycle and budget controls belong to the caller of this experimental function. Do not pass entire unbounded documents or assume the model will count characters accurately. The deterministic validator checks its proposal afterward.
 
-This preserves the same separation of concerns used elsewhere in the expert: the model proposes; application code validates and applies the change. It is an optional preprocessing experiment, not an additional loop secretly running inside every workshop query.
+This preserves the same separation of concerns used elsewhere in the expert: the model proposes; application code validates and applies the change. It is an optional preprocessing experiment, not an additional loop secretly running inside every lab query.
 
 ## 3. Run local boundary experiments without changing the index
 
 The following example uses Python's standard library and the existing ingestion helpers. It does not install packages, download embedding weights, alter the running expert, or call OpenSearch. Its source article is fictional.
 
-In your activated workshop environment, start at the lab root and change to the News Expert directory.
+In your activated lab environment, start at the lab root and change to the News Expert directory.
 
 ```bash
 cd scripts/news-agent
@@ -468,7 +468,7 @@ For example, assign `spans = recursive_spans(text, 160)` first. Compare whether 
 
 ## 4. Experiment with actual ingestion only in a separate index
 
-After Task 2 builds the workshop index, you can compare another chunking configuration in a separate index on your configured OpenSearch instance. The commands use the News Expert's configured connection. Verify the target and available disk space before creating the experiment index. From `scripts/news-agent/`, check the CSV you supplied for Task 2 and inspect the ingestion options.
+After Task 2 builds the lab index, you can compare another chunking configuration in a separate index on your configured OpenSearch instance. The commands use the News Expert's configured connection. Verify the target and available disk space before creating the experiment index. From `scripts/news-agent/`, check the CSV you supplied for Task 2 and inspect the ingestion options.
 
 ```bash
 find . -type f -name '*.csv'
@@ -525,7 +525,7 @@ PY
 
 **Expected:** the ingestion summary names the dedicated experimental index. Article and chunk counts depend on your CSV. Model weights may load locally; the operation embeds the document chunks and writes a new vector index. No text-generation call is part of the current fixed-size ingestion implementation.
 
-This checks for an existing target before ingestion; it is a workshop safeguard, not a concurrency lock for a shared ingestion service. Coordinate index names when several people use the same OpenSearch cluster.
+This checks for an existing target before ingestion; it is a lab safeguard, not a concurrency lock for a shared ingestion service. Coordinate index names when several people use the same OpenSearch cluster.
 
 ### Why isolating the index matters
 
@@ -572,7 +572,7 @@ Build a small question set from passages you have reviewed. Include a direct fac
 | Evidence after shortening | Whether support remains in the snippet actually supplied to generation. | A useful full chunk may become an incomplete prompt snippet. |
 | Source diversity | Distinct articles represented, not only chunk count. | Repeated overlap can displace independent context. |
 | Context duplication | Repeated body text and metadata in the evidence input. | More retrieved text is not automatically more information. |
-| Temporal correctness | Whether publication dates and “as of” limits are preserved. | An older statement should not become an unsupported current claim. |
+| Temporal correctness | Whether publication dates and "as of" limits are preserved. | An older statement should not become an unsupported current claim. |
 | Citation behavior | Valid registry references and whether the cited text supports the claim. | Structural validity and factual support need separate evaluation. |
 | Operational cost | Chunk count, embedding time, index size, retrieval latency, and full-run model usage. | Boundary quality has a resource cost to measure. |
 | Failure behavior | No-evidence results, correction attempts, and withheld outputs. | More released answers can reflect weaker checks rather than better retrieval. |
@@ -589,6 +589,6 @@ Keep qualifications with claims where possible, preserve source order, and inspe
 
 For more structured content, hybrid or hierarchical strategies are possible extensions: separate code or tables from prose, or retrieve a small passage while retaining its parent section. Those are not implemented here. They would need explicit parent/child identities, retrieval behavior, and evidence-budget rules before they could be treated as supported lab features. [Text-splitting overview](https://docs.langchain.com/oss/python/integrations/splitters)
 
-For this workshop, retain the supplied fixed-size-plus-metadata baseline until a controlled experiment demonstrates a specific benefit. The decision is not “Which splitter sounds most intelligent?” It is **“Which representation supplies enough attributable evidence for this expert's questions, within the workflow's actual limits?”**
+For this lab, retain the supplied fixed-size-plus-metadata baseline until a controlled experiment demonstrates a specific benefit. The decision is not "Which splitter sounds most intelligent?" It is **"Which representation supplies enough attributable evidence for this expert's questions, within the workflow's actual limits?"**
 
 [Return to the News Expert walkthrough](../tasks/news-agent.md)

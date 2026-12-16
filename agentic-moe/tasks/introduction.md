@@ -1,6 +1,6 @@
 # 1. Introduction to the Solution and Prerequisites
 
-This workshop builds a technology-company research assistant with three responsibilities: a **News Expert** finds company developments, a **Financial Expert** examines filings and market information, and an **Orchestrator Expert** delegates work and checks whether the answer is complete. A combined question can connect a company's technology activity with its reported financial results.
+This lab builds a technology-company research assistant with three responsibilities: a **News Expert** finds company developments, a **Financial Expert** examines filings and market information, and an **Orchestrator Expert** delegates work and checks whether the answer is complete. A combined question can connect a company's technology activity with its reported financial results.
 
 This is a **Mixture of Experts at the application level**: independently governed agents own different kinds of questions. The Orchestrator's **reinforcement loop** is a bounded sequence of planning, delegation, evaluation, and correction.
 
@@ -30,7 +30,7 @@ This walkthrough uses OpenAI or Anthropic for inference. For Qwen and Nemotron r
 
 ### Before you begin
 
-Install Python 3.12 with `venv` and pip, Git, Make, and curl. For local OpenSearch, install [Podman with a Compose provider](https://podman-desktop.io/docs/compose/setting-up-compose). If you already use Docker with Compose, use `docker compose` for the Compose commands below and skip the Podman machine setup. If using Instaclustr, no local container engine is required. Prepare a key for your inference provider, a Tavily key for live news, and a Finnhub key for market data. You will also need the workshop news CSV and converted quarterly filings. Tasks 2 and 3 give their expected locations.
+Install Python 3.12 with `venv` and pip, Git, Make, and curl. For local OpenSearch, install [Podman with a Compose provider](https://podman-desktop.io/docs/compose/setting-up-compose). If you already use Docker with Compose, use `docker compose` for the Compose commands below and skip the Podman machine setup. If using Instaclustr, no local container engine is required. Prepare a key for your inference provider, a Tavily key for live news, and a Finnhub key for market data. You will also need the lab news CSV and converted quarterly filings. Tasks 2 and 3 give their expected locations.
 
 Check the tools in your host terminal (omit the Podman checks if using Instaclustr, or check the corresponding Docker commands if using Docker):
 
@@ -153,7 +153,7 @@ The Compose services bind their published ports to loopback. These are the defau
 
 ## Step 4: prepare the Python workspace
 
-From the lab root, create a Python 3.12 virtual environment, activate it, and install the workshop dependencies into that interpreter:
+From the lab root, create a Python 3.12 virtual environment, activate it, and install the lab dependencies into that interpreter:
 
 ```bash
 python -m venv .venv
@@ -192,7 +192,7 @@ An illustrative successful run ends with:
 READY FOR TASK 2
 ```
 
-The full-ceiling warning means the probe tested a smaller output budget than the agents may use during the workshop.
+The full-ceiling warning means the probe tested a smaller output budget than the agents may use during the lab.
 
 | Exit code | Meaning | Next action |
 |---|---|---|
@@ -222,7 +222,7 @@ Keep the selected OpenSearch instance available as you continue to Task 2. **Aft
 podman compose -f scripts/introduction/docker-compose.yaml stop opensearch dashboards
 ```
 
-For a later local workshop session, restart the same containers:
+For a later local lab session, restart the same containers:
 
 ```bash
 podman compose -f scripts/introduction/docker-compose.yaml start opensearch dashboards
@@ -234,4 +234,4 @@ Compose `down` removes the containers. The supplied file has no named data volum
 
 Your Python environment runs on your laptop, the selected OpenSearch instance is reachable, and your provider serves both model roles. Next, ingest the reduced news corpus in [Task 2: News Expert](news-agent.md), then the quarterly filings in [Task 3: Financial Expert](financials-agent.md). Each task verifies the indexed evidence before querying its expert.
 
-Return to the [workshop task index](../README.md#tasks).
+Return to the [lab task index](../README.md#tasks).

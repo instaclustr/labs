@@ -201,7 +201,7 @@ not storage placement. These constraints remain described in
 
 The refinement stage is another OpenSearch vector query. There is no
 cross-encoder, autonomous runtime agent loop, MCP integration, or persistent
-conversation memory in this workshop. Coding tools orchestrate the existing
+conversation memory in this lab. Coding tools orchestrate the existing
 pipeline commands; they do not change those capabilities by reading AGENTS.md.
 
 ## Failure interpretation

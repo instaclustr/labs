@@ -1,7 +1,7 @@
 # Run Agentic MoE with insta
 
 [insta.yaml](insta.yaml) is the executable contract for the Go CLI.
-It runs the workshop's Python modules from this working tree, in Python 3.12.
+It runs the lab's Python modules from this working tree, in Python 3.12.
 The five [task pages](README.md#tasks) form the learning sequence.
 [AGENTS.md](AGENTS.md) routes coding tools to those same pages and sources.
 
@@ -59,7 +59,7 @@ Orchestrator on your laptop. The CLI gives the cluster a project/stack-specific 
 **A newly provisioned cluster is empty.** After deployment, populate the two
 expert indexes with the ingestion operations below.
 
-| Expert | Workshop index |
+| Expert | lab index |
 | --- | --- |
 | News | `agenticmoe-technews-vector-chunks` |
 | Financial | `agenticmoe-finfile-vector-chunks` |
@@ -89,7 +89,7 @@ pass the saved provider connection to their child processes. The parent shell
 and project `.env` are separate from this configuration. Direct Python
 sessions use dotenv as described below.
 
-## Start, ingest, and validate in workshop order
+## Start, ingest, and validate in lab order
 
 Supply the corpus inputs before invoking ingestion; they are **not included
 in the lab**:
@@ -179,7 +179,7 @@ insta config set OPENSEARCH_PASSWORD
 
 **Expected:** the next `insta up` records and uses that connection without
 creating a cluster. The managed connection uses verified HTTPS on port 9200
-by default. The two workshop indexes must be writable for ingestion. To inspect an existing
+by default. The two lab indexes must be writable for ingestion. To inspect an existing
 read-only corpus, select its index and original encoder and use the expert's
 `validate` operation. `insta down` stops managed
 services and preserves the attached cluster. Do not switch a recorded owned
@@ -197,7 +197,7 @@ its child environment. `insta exec -i` opens its native Codex terminal;
 `insta exec --task news-agent` supplies the News task context. The CLI implements the Codex
 backend. Claude Code and other editors can use the checkout directly.
 
-Ask the assistant to read `AGENTS.md` and select either the workshop flow or
+Ask the assistant to read `AGENTS.md` and select either the lab flow or
 the [adaptation workflow](USING_THE_TEMPLATE.md). No repository Skill activation
 is required. Prefer declared `insta task` operations in a managed project.
 For a custom specialist question, use the existing `python -m src.query
@@ -212,7 +212,7 @@ assistant at `AGENTS.md`; `CLAUDE.md` delegates to the same instructions.
 Follow [Task 1](tasks/introduction.md) to select local OpenSearch (the default)
 or connect directly to an Instaclustr cluster using its connection settings,
 supply your inference provider's API key, prepare Python 3.12, and check model
-access. Keep local database containers running through Task 5 if used. The agents, MCP servers, and client run in your laptop terminals. Activate the workshop environment in each terminal. A
+access. Keep local database containers running through Task 5 if used. The agents, MCP servers, and client run in your laptop terminals. Activate the lab environment in each terminal. A
 separately opened editor or shell does not inherit a managed stack's provider
 outputs. Use `insta exec` when you want the managed connection.
 

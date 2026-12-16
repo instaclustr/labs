@@ -114,4 +114,4 @@ python support/validate_setup.py
 
 **Expected:** the agents report the local model IDs and URLs, the generation probes return text, and the validator exits `0` with `READY FOR TASK 2`. A successful health response alone checks the loaded server, while these probes also exercise generation.
 
-Continue to [Task 2](../tasks/news-agent.md) and [Task 3](../tasks/financials-agent.md) to ingest the news and filings into the same OpenSearch instance used by the hosted-provider walkthrough. Keep OpenSearch, Dashboards, and both model services running through Task 5. After the workshop, press Ctrl+C in each model-service terminal. The downloaded weights remain available for the next session.
+Continue to [Task 2](../tasks/news-agent.md) and [Task 3](../tasks/financials-agent.md) to ingest the news and filings into the same OpenSearch instance used by the hosted-provider walkthrough. Keep OpenSearch, Dashboards, and both model services running through Task 5. After the lab, press Ctrl+C in each model-service terminal. The downloaded weights remain available for the next session.

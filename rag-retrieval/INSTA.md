@@ -16,7 +16,7 @@ repository that the installed CLI uses. The inspected CLI revision selects
 `rag-retrieval/` from `davidvonthenen/labs-mirror`, branch `main`. Placing this ZIP
 on disk or updating only `instaclustr/labs` does not change that source selection.
 No CLI source change is needed when replacing the lab in its configured source.
-An extracted workshop can also run directly, following the
+An extracted lab can also run directly, following the
 [setup task](tasks/setup-environment.md); `insta` project commands require the
 state created by `insta new`.
 
@@ -108,7 +108,7 @@ share paired indexes, and production validation can attach whole-index retention
 submits one prompt, and `insta exec -i` opens the native Codex terminal. The
 existing `--task` option supplies a particular task blueprint. Read
 [AGENTS.md](AGENTS.md) and [USING_THE_TEMPLATE.md](USING_THE_TEMPLATE.md) for the
-workshop and adaptation workflows; no Skill activation is required.
+lab and adaptation workflows; no Skill activation is required.
 
 The CLI supplies the selected stack's application settings and managed Python
 environment to its task processes and coding session. A coding client's shell
@@ -121,7 +121,7 @@ automatically receive a managed stack's saved configuration.
 
 Codex is the implemented CLI backend in the inspected revision; the Claude Code
 backend is a stub. Claude Code and other editors can still use this repository's
-instruction files directly with the manual workshop runtime. Direct lifecycle
+instruction files directly with the manual lab runtime. Direct lifecycle
 and task commands remain available without Codex.
 
 After finishing the managed session:

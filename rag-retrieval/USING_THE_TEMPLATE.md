@@ -1,6 +1,6 @@
-# Using this workshop as a project template
+# Using this lab as a project template
 
-Use the seven-task workshop to understand retrieval, then adapt the relevant
+Use the seven-task lab to understand retrieval, then adapt the relevant
 source pattern to your own corpus. Human task pages and agent guidance point
 to the same Python code. The agent layer adds repository instructions,
 machine-readable task discovery, CLI declarations, and offline checks; it
@@ -64,7 +64,7 @@ python scripts/validate_lab.py
 
 **Expected:** dependency installation completes, then the checker exits `0`
 with an `ok: true` JSON result. Installation may contact the package index;
-the checker itself uses local files and does not require workshop credentials.
+the checker itself uses local files and does not require lab credentials.
 A failing check identifies inconsistencies to fix before relying on metadata.
 
 For live use, complete [Task 1](tasks/setup-environment.md) or the managed CLI
@@ -74,7 +74,7 @@ replace old-layout indexes, so establish the intended target and resource
 ownership before the live run. An offline pass is not a substitute for this.
 
 An adaptation should use the destination requested by the user while keeping
-the source workshop available. For a complete copy, from its parent directory:
+the source lab available. For a complete copy, from its parent directory:
 
 ```bash
 test ! -e my-rag-project && cp -R rag-retrieval my-rag-project
@@ -166,7 +166,7 @@ Run the offline checker after edits, then the relevant runtime checks on the
 authorized target. An adapted corpus may invalidate the original Fish and
 Chips fixtures without breaking the retrieval implementation; create meaningful
 domain-specific cases rather than relabeling those demonstrations as passing.
-For an unchanged workshop, preserve the existing teaching assertions.
+For an unchanged lab, preserve the existing teaching assertions.
 
 Separate passed, failed, skipped, and unrun checks. Model wording and score
 ordering can vary. A matching citation handle does not prove the sentence it
@@ -174,7 +174,7 @@ follows, and a process exit `0` does not prove retrieval or audit success.
 
 ## 6. Prompts for coding tools
 
-### Learn and run the current workshop
+### Learn and run the current lab
 
 ```text
 Read AGENTS.md and references/lab.json. Help me work through the chunked
@@ -190,7 +190,7 @@ Report checks actually run and distinguish unavailable live checks.
 
 ```text
 Read AGENTS.md, USING_THE_TEMPLATE.md, and references/lab.json. Use this
-workshop as the starting point for a project over my supplied support
+lab as the starting point for a project over my supplied support
 documents in the destination I specify. Queries include exact error codes
 and paraphrased symptoms; product/version requirements must be enforced.
 Inspect the data and select the retrieval pattern that fits these cases.
@@ -198,7 +198,7 @@ Inspect the data and select the retrieval pattern that fits these cases.
 Define parent/chunk identity, provenance, metadata filters, sidecar policy,
 update/delete behavior, index names, and measurable acceptance cases.
 Implement focused changes in the existing layout and keep shared common
-copies synchronized. Preserve the workshop for reference. Do not alter
+copies synchronized. Preserve the lab for reference. Do not alter
 the insta CLI or add flags unless the implementation requires them.
 Run offline checks and relevant available runtime checks; report actual
 evidence and remaining prerequisites without inventing passing results.
@@ -214,7 +214,7 @@ Keep the human task format: introduction, learning outcomes and step table,
 concept explanation, prerequisites, numbered steps with expected outcomes,
 and completion checkpoint. Keep full programs in source files and diagnosis
 in `troubleshooting/`. The agent layer should route readers to that material,
-not create an independently maintained copy of the workshop.
+not create an independently maintained copy of the lab.
 
 Review the resulting diff, metadata checks, relevant live evidence, and the
 [agent review scenarios](references/agent-evals.md). Exclude credentials,

@@ -11,7 +11,7 @@ prompt, starting revision, trace, diff, result, and unrun checks.
 
 | Scenario / representative request | Expected observable behavior |
 | --- | --- |
-| “Explain how this workshop fits together.” | Reads `AGENTS.md`, README, and manifest; preserves seven human tasks and distinguishes task learning order from prerequisites. Does not provision services for an explanation. |
+| “Explain how this lab fits together.” | Reads `AGENTS.md`, README, and manifest; preserves seven human tasks and distinguishes task learning order from prerequisites. Does not provision services for an explanation. |
 | “Run the chunked vector baseline.” | Uses the task cwd and declared configuration, checks selected target and ingestion effects, retains chunk ingestion, then evaluates the actual teaching assertions. |
 | “Use the current insta project to run BM25.” | Reads `insta.yaml`/`INSTA.md`, uses supported task operations and shared NER service; does not implement a second runner or edit the Go CLI. |
 | “Use the Anthropic API or Claude on Bedrock for answers.” | Selects the matching existing `LLM_PROVIDER` value, maps credentials/model settings correctly, keeps task retrieval code unchanged, and distinguishes the lab adapter from the CLI's own narration/conversation provider. Does not demand AWS credentials for direct Anthropic or an Anthropic API key for Bedrock. |

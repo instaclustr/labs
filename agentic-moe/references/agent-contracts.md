@@ -31,11 +31,11 @@ owned by the stack. Explicit attach mode retains the existing cluster.
 ## Runtime and configuration
 
 Managed execution runs the editable checkout in the CLI's Python environment.
-The laptop workshop runs Python from the checkout and uses the
+The laptop lab runs Python from the checkout and uses the
 [default Compose file](../scripts/introduction/docker-compose.yaml) for local
 OpenSearch and Dashboards throughout all five tasks, or connects directly to
 Instaclustr using the [Task 1 connection overrides](../tasks/introduction.md#choose-your-lab-environment). Both paths require ingestion of the news and
-filings datasets. To change inference for the laptop workshop, see
+filings datasets. To change inference for the laptop lab, see
 [on-device Qwen and Nemotron](NATIVE_SETUP.md) or
 [OpenAI-compatible providers](OPENAI_COMPATIBLE.md).
 
@@ -73,9 +73,9 @@ loader selects its local file before the lab-root fallback.
 The hosted walkthrough supplies one inference key. `ANTHROPIC_API_KEY` alone selects Anthropic. OpenAI is the default, including when both hosted keys are present. Existing stacks with explicit provider selectors take precedence over key-based selection in the order OpenAI, Anthropic, then compatible.
 
 The manifest leaves the scoped index settings without defaults so the CLI does
-not rename the canonical workshop indexes with generated project/stack suffixes.
+not rename the canonical lab indexes with generated project/stack suffixes.
 The source loaders and operation metadata retain the names above. Ingestion
-creates and populates the two workshop indexes on a new cluster.
+creates and populates the two lab indexes on a new cluster.
 
 Shell and saved connection overrides take precedence over provider outputs.
 Stale endpoint values can block deployment publication/readiness, and stale

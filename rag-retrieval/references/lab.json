@@ -2,7 +2,7 @@
   "$schema": "lab.schema.json",
   "schema_version": 1,
   "lab_id": "rag-retrieval",
-  "title": "RAG Retrieval Workshop",
+  "title": "RAG Retrieval Lab",
   "entrypoints": {
     "human": "README.md",
     "instructions": "AGENTS.md",
@@ -184,7 +184,7 @@
       ],
       "defined_in": "support/common/config.py",
       "lifecycle": [
-        "The manual workshop starts this service from baseline-bm25-rag; insta up starts the same declared service for the managed stack. The Compose workspace does not start NER automatically.",
+        "The manual lab starts this service from baseline-bm25-rag; insta up starts the same declared service for the managed stack. The Compose workspace does not start NER automatically.",
         "Service reads PORT/SPACY_MODEL from its process environment; client URL is separately configured.",
         "A failed request removes NER entity boosts but hard filters remain."
       ]
@@ -1035,7 +1035,7 @@
               "BM25 and recipe-vector TransportError responses can become empty hits; an LLM answer and exit 0 do not prove successful retrieval.",
               "Answers are not checked for factual correctness; inspect returned source records.",
               "The example explicitly excludes the normalized sulfites caution; natural-language negation is not converted to a filter.",
-              "The outer bool filter follows kNN. ann_pool_for_filtered_search uses max(300, index chunk count), falling back to 300 on count failures; this workshop-sized approach is not a production scaling policy.",
+              "The outer bool filter follows kNN. ann_pool_for_filtered_search uses max(300, index chunk count), falling back to 300 on count failures; this lab approach is not a production scaling policy.",
               "This refinement is a second kNN query, not a cross-encoder or LLM reranker."
             ]
           }
